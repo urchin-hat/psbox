@@ -36,6 +36,15 @@ description = "Manually publish binary artifacts to GitHub Packages"
 depends = ["check", "package"]
 run = "pwsh -NoLogo -NoProfile -File scripts/publish.ps1"
 
+[tasks.docker]
+description = "Build the development image and start PowerShell (or pass -Command)"
+raw = true
+run = "pwsh -NoLogo -NoProfile -File scripts/docker.ps1"
+
+[tasks."test:docker"]
+description = "Test the Docker launcher without starting containers"
+run = "pwsh -NoLogo -NoProfile -File scripts/docker.Tests.ps1"
+
 [tasks.check]
 description = "Run tests, static checks, and compilation"
-depends = ["test", "vet", "build"]
+depends = ["test", "vet", "build", "test:docker"]

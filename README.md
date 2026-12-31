@@ -44,6 +44,8 @@ mise run check
 | `mise run check` | テスト・静的検査・コンパイルを実行 |
 | `mise run package` | Windows/Linux の amd64・arm64 バイナリと SHA256SUMS を作成 |
 | `mise run publish` | 検証・配布物作成後、GitHub Packages に手動公開 |
+| `mise run docker` | 開発用イメージをビルドし、PowerShell の対話セッションを起動 |
+| `mise run test:docker` | Docker を起動せず、起動スクリプトの引数・エラー処理をテスト |
 
 Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `version` だけに対応し、引数なし・未知のコマンド・余分な引数は標準エラーに使用法を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
 
@@ -99,9 +101,40 @@ Windows ではハッシュが `SHA256SUMS` の対応行と一致することを�
 | Microsoft 公式の Linux コンテナ | Linux 上の PowerShell モジュール・CLI 連携の動作検証 |
 | Windows + PowerShell 7.x | パス、ファイル属性、エイリアスなど Windows 固有の挙動の検証 |
 
-コンテナ検証には、PowerShell を同梱する Microsoft 公式の .NET SDK イメージ (`mcr.microsoft.com/dotnet/sdk`) を使用する方針です。[Microsoft の案内](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-in-docker) に従い、従来の PowerShell 専用イメージは採用しません。再現性のため、使用するタグ・ダイジェストと同梱 PowerShell のバージョンはコンテナ検証の実装時に確認・固定します。
+コンテナ検証には、PowerShell を同梱する Microsoft 公式の .NET SDK イメージを使用します。[Microsoft の案内](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-in-docker) に従い、従来の PowerShell 専用イメージは採用しません。
 
-現時点ではコンテナ用タスク・CI は未実装です。Linux コンテナでの成功だけで Windows 対応の検証完了とは扱いません。
+Dockerfile は `mcr.microsoft.com/dotnet/sdk:10.0-noble` をダイジェストで固定し、同梱 PowerShell は 7.6.11 です。ローカルの mise は 7.7.1 を使用するため、異なる 7.x の環境で確認できます。ビルド用の `golang:1.27.5-bookworm` もダイジェストで固定しています。ベースイメージを更新する際は同梱バージョンも再確認します。
+
+### Docker で試す
+
+Docker Desktop または Docker Engine を別途導入・起動し、`docker info` が成功することを確認してください。Windows では **Linux containers** モードを使用します。Docker 自体は mise では導入しません。
+
+```sh
+mise run docker
+```
+
+起動した PowerShell 内で次を実行できます。
+
+```powershell
+psbox version
+Get-Location
+exit
+```
+
+非対話で実行する場合は `-Command` を渡します。コマンド全体を引用符で囲み、ホスト側での展開を避けてください。
+
+```sh
+mise run docker -- -Command 'psbox version'
+mise run docker -- -Command 'Get-Host; psbox version'
+```
+
+タスクは毎回 `psbox-dev:local` をビルドしてから起動します。初回はベースイメージのダウンロードが必要です。Go はビルド段階だけに含め、実行用コンテナにはビルド済み `psbox` を配置します。
+
+作業ディレクトリは `/workspace` です。`.dockerignore` で選んだソース・ドキュメントをイメージへコピーし、ホストのディレクトリはマウントしません。ホストで変更したらタスクを再実行してください。コンテナ内の変更は終了時に破棄され、ホストへは反映されません。`.git`、エージェント設定、`bin/`、`dist/` はビルドコンテキストに含めません。
+
+非対話実行には TTY を割り当てず、コンテナの終了コードをタスクへ返します。対話セッションは端末から起動してください。`mise run check` に含まれる起動スクリプトのテストは Docker 不要ですが、実際のコンテナ起動は別途上記コマンドで確認します。
+
+CI は未実装です。Linux コンテナでの成功だけで Windows 対応の検証完了とは扱いません。
 
 ## 予定している機能
 

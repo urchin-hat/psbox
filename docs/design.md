@@ -73,7 +73,12 @@ PowerShell に不慣れなエンジニアが、普段から `ls -la` などの B
 - Go・PowerShell を個別に事前導入する必要はない。タスクは `mise run`、任意のツール実行は `mise exec -- <command>` を使用でき、シェルへの mise の有効化設定は必須にしない。
 - Linux 上の PowerShell モジュールと Go CLI の連携は、Microsoft 公式の Linux コンテナを使って検証する。
 - コンテナには PowerShell 同梱の .NET SDK イメージ (`mcr.microsoft.com/dotnet/sdk`) を採用する。[Microsoft の案内](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-in-docker) で非推奨への移行が示されている従来の PowerShell 専用イメージは採用しない。
-- コンテナのタグ・ダイジェストと同梱 PowerShell のバージョンを確認・固定し、mise の開発用バージョンとの関係を明記する。具体的な固定値と実行タスク・CI は今後実装する。
+- コンテナは `mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60` に固定する。同梱 PowerShell は 7.6.11 で、mise の開発用 7.7.1 とは異なる。イメージ更新時にバージョンを再確認する。
+- Go ビルド段階は `golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e` に固定する。ローカルのソースから psbox をビルドし、実行用イメージへコピーする。Packages からの取得・認証は要求しない。
+- `mise run docker` でビルド後に PowerShell の対話セッションを起動し、`-- -Command '<command>'` で非対話実行する。非対話では TTY を使わず、コンテナの終了コードを伝播する。
+- 作業ディレクトリは `/workspace` とする。Windows・macOS・リモート Docker のホストパス差を避けるため bind mount は使わず、`.dockerignore` で選んだ開発ファイルのスナップショットをイメージへコピーする。変更の反映には再ビルドし、コンテナ内の変更は終了時に破棄する。
+- Docker は別途導入・起動し、Windows では Linux containers を使う。未導入・未起動・Windows containers モードのエラーは起動スクリプトで案内する。
+- `mise run test:docker` で Docker を起動せずに引数・終了コード・エラー処理をテストし、`mise run check` に含める。実コンテナの検証と CI は分けて扱う。
 - Windows 固有のパス、ファイル属性、エイリアスなどは Windows + PowerShell 7.x で別途検証する。Linux コンテナの検証だけでは Windows 対応の保証としない。
 
 ## 提案中の具体案
@@ -106,4 +111,4 @@ psbox config list
 - エイリアス置換の有効化方法と、モジュール解除時の復元方法。
 - 対話・非対話実行時のガードの詳細と、プラン表示時の終了コード。
 - 各コマンドの Bash との意味の違い、非対応オプションの扱い。
-- PowerShell 7.x の最低対応バージョン、コンテナイメージの固定値、各環境の CI 構成。
+- PowerShell 7.x の最低対応バージョンと各環境の CI 構成。
