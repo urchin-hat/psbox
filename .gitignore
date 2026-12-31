@@ -1,0 +1,10 @@
+# Local agent instructions and workspace settings
+AGENTS.md
+AGENTS.local.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+.agents/
+.claude/
+.codex/
+.gemini/
