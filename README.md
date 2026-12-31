@@ -1,5 +1,7 @@
 # psbox
 
+<img src="assets/psbox-icon.png" alt="psbox のマルチツール型 PowerShell アイコン" width="160">
+
 BusyBox-inspired CLI & PowerShell module that translates common Bash commands into PowerShell cmdlets—with explainable output and safety guards.
 
 PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れたコマンドをそのまま使えるようにする CLI と PowerShell モジュールです。
