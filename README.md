@@ -4,7 +4,7 @@ BusyBox-inspired CLI & PowerShell module that translates common Bash commands in
 
 PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れたコマンドをそのまま使えるようにする CLI と PowerShell モジュールです。
 
-現在は設計段階です。以下は実装予定の構成・機能であり、インストールして利用できる状態ではありません。合意事項と検討中の内容は [設計書](docs/design.md) に記録しています。
+現在は設計と開発環境の初期構築の段階です。以下の機能は実装予定であり、コマンドを利用できる状態ではありません。合意事項と検討中の内容は [設計書](docs/design.md) に記録しています。
 
 ## 技術スタック
 
@@ -15,7 +15,33 @@ PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れ
 | PowerShell 7.x (`pwsh`) | 日常利用するコマンドの shim と実行環境。モジュールは `.psm1` / `.psd1` で構成 |
 | Go 標準のテスト | 引数解析、引用符・エスケープ、安全ガードなどの振る舞いを検証 |
 
-対象は PowerShell 7.x のみです。Windows PowerShell 5.1 はサポートしません。Go と PowerShell 7.x の最低対応バージョンは今後決定します。
+対象は PowerShell 7.x のみです。Windows PowerShell 5.1 はサポートしません。開発環境は Go 1.27.5 と PowerShell 7.7.1 に固定しています。PowerShell の最低対応バージョンは今後決定します。
+
+## 開発環境の構築
+
+Git と [mise](https://mise.jdx.dev/getting-started.html) を事前にインストールしてください。Go と PowerShell は `mise.toml` の指定に従って導入します。
+
+```sh
+git clone https://github.com/urchin-hat/psbox.git
+cd psbox
+mise trust
+mise install
+mise run doctor
+mise run check
+```
+
+上記のコマンドは既存のシェルから実行できます。`mise run` と `mise exec` は mise が導入したツールを使用するため、シェルへの mise の有効化設定は必須ではありません。`mise trust` は、このリポジトリの設定を確認したうえで実行してください。
+
+| コマンド | 用途 |
+| --- | --- |
+| `mise run doctor` | Go と PowerShell のバージョンを表示 |
+| `mise run fmt` | Go コードを整形 |
+| `mise run test` | `go test ./...` を実行 |
+| `mise run vet` | `go vet ./...` を実行 |
+| `mise run build` | Go パッケージをコンパイル |
+| `mise run check` | テスト・静的検査・コンパイルを実行 |
+
+Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。現時点の Go パッケージは足場のみで、動作テストや実行可能な CLI、PowerShell モジュールはまだありません。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
 
 ## 予定している機能
 

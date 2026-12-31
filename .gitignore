@@ -8,3 +8,9 @@ GEMINI.md
 .claude/
 .codex/
 .gemini/
+
+# Local development overrides and build output
+mise.local.toml
+.mise.local.toml
+bin/
+coverage.out
