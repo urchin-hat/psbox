@@ -8,11 +8,14 @@
 [![PowerShell: 7.x](https://img.shields.io/badge/PowerShell-7.x-blue)](docs/design.md)
 [![License: MIT](https://img.shields.io/github/license/urchin-hat/psbox)](LICENSE)
 
+> [!IMPORTANT]
+> **開発中です。** 現時点で利用できる CLI は `psbox version` のみです。Bash コマンドの変換と PowerShell モジュールはまだ利用できません。
+
 BusyBox-inspired CLI & PowerShell module that translates common Bash commands into PowerShell cmdlets—with explainable output and safety guards.
 
 PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れたコマンドをそのまま使えるようにする CLI と PowerShell モジュールです。
 
-現在は初期開発段階です。CLI は `psbox version` のみ実装しており、`psbox 0.0.1` を表示します。Bash コマンドの変換と PowerShell モジュールは未実装です。合意事項と検討中の内容は [設計書](docs/design.md) に記録しています。
+`psbox version` は `psbox 0.0.1` を表示します。合意事項と検討中の内容は [設計書](docs/design.md) に記録しています。
 
 ## 技術スタック
 
