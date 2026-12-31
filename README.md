@@ -2,6 +2,12 @@
 
 <img src="assets/psbox-icon.png" alt="psbox のマルチツール型 PowerShell アイコン" width="160">
 
+[![Version: 0.0.1](https://img.shields.io/badge/version-0.0.1-blue)](https://github.com/users/urchin-hat/packages/container/package/psbox)
+[![Deploy: published manually](https://img.shields.io/badge/deploy-published%20manually-brightgreen)](https://github.com/users/urchin-hat/packages/container/package/psbox)
+[![Go version](https://img.shields.io/github/go-mod/go-version/urchin-hat/psbox)](go.mod)
+[![PowerShell: 7.x](https://img.shields.io/badge/PowerShell-7.x-blue)](docs/design.md)
+[![License: MIT](https://img.shields.io/github/license/urchin-hat/psbox)](LICENSE)
+
 BusyBox-inspired CLI & PowerShell module that translates common Bash commands into PowerShell cmdlets—with explainable output and safety guards.
 
 PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れたコマンドをそのまま使えるようにする CLI と PowerShell モジュールです。
@@ -69,6 +75,8 @@ mise run publish
 ```
 
 `publish` は4種類のバイナリを作成し、チェックサムを確認してから手動公開します。自動公開パイプラインは用意していません。初回公開時には GitHub Packages 側の公開範囲も確認してください。
+
+冒頭のバージョン・配布状況のバッジは手動更新です。配布状況は公開済みであることを示し、CI/CD の実行結果やパッケージの公開範囲を示すものではありません。新しいバージョンを公開した際に合わせて更新します。
 
 利用者は [ORAS](https://oras.land/docs/installation/) で取得できます。非公開パッケージの場合は、先に読み取り権限のある認証が必要です。
 
