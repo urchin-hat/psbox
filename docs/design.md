@@ -1,0 +1,92 @@
+# psbox 設計メモ
+
+壁打ちで決まった設計をこの文書に追記する。現時点では設計のみを進め、実装は開始しない。
+
+## 大前提
+
+このプロジェクトでは、AI を活用したコーディングを大歓迎する。設計、実装、テスト、レビュー、ドキュメント作成に AI を積極的に活用してよい。AI の利用有無によらず、変更には可読性、正確性、テストによる検証を求める。
+
+## 目的
+
+BusyBox-inspired CLI & PowerShell module that translates common Bash commands into PowerShell cmdlets—with explainable output and safety guards.
+
+PowerShell に不慣れなエンジニアが、普段から `ls -la` などの Bash で慣れたコマンドを使えるようにする。
+
+## 合意済みの方針
+
+### 構成
+
+- Go CLI (`cmd/psbox`): 埋め込み JSON のルールカタログ、引数解析、PowerShell への変換、リスク分類、テキスト・JSON のプラン表示を担当する。
+- PowerShell モジュール (`module/psbox`): `psbox plan` を呼ぶ薄い shim とし、説明表示と PowerShell 側の実行を担当する。
+- 対象は PowerShell 7.x (`pwsh`) のみとする。Windows PowerShell 5.1 はサポート対象外とし、互換対応は行わない。
+- 引数中の引用符や `$` が Go と PowerShell の境界で意図せず展開されないようにする。
+
+### 日常利用
+
+- 主な利用体験は `psbox plan ls -la` での確認ではなく、`ls -la` の直接実行とする。
+- 対象の既存エイリアスとの競合を明示的に扱う。
+- 変換先を `# -> <cmdlet>` として表示し、パイプラインの出力を汚さない。
+- 説明表示は既定で有効とし、`PSBOX_EXPLAIN=0` で無効化できるようにする。
+
+### 破壊操作
+
+- `rm -r`、`rm -f`、`rm -rf` はガード対象とし、公開時の既定値はブロックとする。
+- ユーザーは破壊操作を解禁できる。解禁後は毎回の確認なしで使う体験を想定する。
+- 今回の利用者の好みは解禁。ただし、リポジトリの既定値とは分け、実際の環境設定はまだ変更していない。
+- 後から `psbox` コマンドで設定を変更できるようにする。
+- テストや既定の shim 動作で、破壊的な削除を暗黙に実行しない。
+
+### MVP のコマンド
+
+| コマンド | 対応予定のオプション・用途 |
+| --- | --- |
+| `ls` | `-a`, `-l`, `-la`, `-lh` |
+| `grep` | `-i`, `-n`, `-v`, `-r` |
+| `cat` | `-n`, 複数ファイル |
+| `head` | `-n N` |
+| `tail` | `-n N`, `-f` |
+| `find` | `-name`, `-type f/d` |
+| `wc` | `-l`, `-w`, `-c` |
+| `which` | コマンドの検索 |
+| `rm` | `-r`, `-f`, `-rf` |
+
+`export KEY=VAL` は任意の追加機能とする。
+
+### 開発・公開
+
+- 作業用の `AGENTS.md` などの指示ファイルやエージェント設定は `.gitignore` の対象とする。
+- Go の検証は `go test ./...` を基本とする。
+- 結合短縮フラグ、引用符・エスケープ、削除のリスク制御をテストする。
+- README に正規表現の方言差（PCRE と .NET）、PowerShell のオブジェクトとテキストのパイプライン差、PowerShell 7.x の文字コード上の注意を記載する。
+
+## 提案中の具体案
+
+以下は会話で提示した案であり、詳細は今後確定する。
+
+### 導入
+
+`psbox init` が出す設定を PowerShell プロファイルに追加し、起動時にモジュールを読み込む。対象の既存エイリアスを shim に置き換える。元の cmdlet は `Get-ChildItem` などの正式名で利用できる。
+
+### 設定コマンド
+
+```sh
+psbox config set allow-destructive true
+psbox config set allow-destructive false
+psbox config set explain false
+psbox config list
+```
+
+設定の優先順位は「環境変数 → 永続設定 → 既定値」を提案している。`PSBOX_ALLOW_DESTRUCTIVE=0` で一時的にガードを戻せるようにする。
+
+### CLI のサブコマンド
+
+当初の `plan`（`--json` 対応）、`explain`、`doctor`、`init` に、永続設定を扱う `config` を加える。
+
+## 未決定事項
+
+- 永続設定ファイルの保存場所と形式。
+- `init` は設定を表示するだけか、プロファイルへの書き込みも提供するか。
+- エイリアス置換の有効化方法と、モジュール解除時の復元方法。
+- 対話・非対話実行時のガードの詳細と、プラン表示時の終了コード。
+- 各コマンドの Bash との意味の違い、非対応オプションの扱い。
+- PowerShell 7.x の最低対応バージョンと実行検証環境。
