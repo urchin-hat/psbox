@@ -24,7 +24,7 @@ PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れ
 | Go 標準のテスト | 引数解析、引用符・エスケープ、安全ガードなどの振る舞いを検証 |
 | ORAS | Windows/Linux バイナリを GitHub Packages (GHCR) の OCI アーティファクトとして手動公開・取得 |
 
-対象は PowerShell 7.x のみです。Windows PowerShell 5.1 はサポートしません。開発環境は Go 1.27.5 と PowerShell 7.7.1 に固定しています。PowerShell の最低対応バージョンは今後決定します。
+対象は安定版 PowerShell 7.6 以上・8.0 未満です。Windows PowerShell 5.1 はサポートしません。開発環境は Go 1.27.5 と PowerShell 7.7.1 に固定しています。CLI・設定・導入・パイプラインの実装基準は [MVP 実行契約](docs/mvp-contract.md) を参照してください。
 
 ## 開発環境の構築
 
@@ -156,7 +156,7 @@ CI は未実装です。Linux コンテナでの成功だけで Windows 対応�
 
 ## Bash との違い
 
-PowerShell はオブジェクトをパイプラインで渡すため、Bash のテキスト処理と出力・接続の意味が異なる場合があります。また、正規表現は .NET の規則に従い、grep の基本・拡張正規表現や PCRE と完全互換ではありません。コマンドごとの対応範囲、文字コード、変換時の注意事項は設計・実装に合わせて明記していきます。
+PowerShell 自体はオブジェクトをパイプラインで渡しますが、psbox の shim は Bash 風の連携を優先し、成功出力をテキストへ揃える設計です。オブジェクトが必要な場合は Get-ChildItem・Select-String などの正式な cmdlet を使います。正規表現は .NET の規則に従い、grep の基本・拡張正規表現や PCRE と完全互換ではありません。コマンドごとの対応範囲、文字コード、変換時の注意事項は設計・実装に合わせて明記していきます。
 
 ## AI を活用した開発
 

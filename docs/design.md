@@ -19,6 +19,7 @@ PowerShell に不慣れなエンジニアが、普段から `ls -la` などの B
 - Go CLI (`cmd/psbox`): 埋め込み JSON のルールカタログ、引数解析、PowerShell への変換、リスク分類、テキスト・JSON のプラン表示を担当する。
 - PowerShell モジュール (`module/psbox`): `psbox plan` を呼ぶ薄い shim とし、説明表示と PowerShell 側の実行を担当する。
 - 対象は PowerShell 7.x (`pwsh`) のみとする。Windows PowerShell 5.1 はサポート対象外とし、互換対応は行わない。
+- 最低対応は安定版 PowerShell 7.6 とし、7.6 以上・8.0 未満を対象とする。Windows 実機の開発用バージョンは 7.7.1。
 - 引数中の引用符や `$` が Go と PowerShell の境界で意図せず展開されないようにする。
 
 ### 日常利用
@@ -27,6 +28,7 @@ PowerShell に不慣れなエンジニアが、普段から `ls -la` などの B
 - 対象の既存エイリアスとの競合を明示的に扱う。
 - 変換先を `# -> <cmdlet>` として表示し、パイプラインの出力を汚さない。
 - 説明表示は既定で有効とし、`PSBOX_EXPLAIN=0` で無効化できるようにする。
+- shim の成功出力はテキストを基本とし、`ls | grep foo` のような Bash 風の連携を優先する。オブジェクトが必要な場合は正式な cmdlet を使う。
 
 ### 破壊操作
 
@@ -81,13 +83,13 @@ PowerShell に不慣れなエンジニアが、普段から `ls -la` などの B
 - `mise run test:docker` で Docker を起動せずに引数・終了コード・エラー処理をテストし、`mise run check` に含める。実コンテナの検証と CI は分けて扱う。
 - Windows 固有のパス、ファイル属性、エイリアスなどは Windows + PowerShell 7.x で別途検証する。Linux コンテナの検証だけでは Windows 対応の保証としない。
 
-## 提案中の具体案
+## MVP の実行契約
 
-以下は会話で提示した案であり、詳細は今後確定する。
+CLI・JSON・設定・ガード・パイプライン・導入の確定事項は [MVP 実行契約](mvp-contract.md) にまとめる。後続 Issue はこの契約を実装基準とする。
 
 ### 導入
 
-`psbox init` が出す設定を PowerShell プロファイルに追加し、起動時にモジュールを読み込む。対象の既存エイリアスを shim に置き換える。元の cmdlet は `Get-ChildItem` などの正式名で利用できる。
+`psbox init` は設定を表示するだけとし、ユーザーが確認して PowerShell プロファイルに追加する。モジュール読込時に対象の既存エイリアスを shim に置き換え、解除時には psbox が所有しているエイリアスだけを元へ戻す。元の cmdlet は `Get-ChildItem` などの正式名で利用できる。
 
 ### 設定コマンド
 
@@ -98,17 +100,13 @@ psbox config set explain false
 psbox config list
 ```
 
-設定の優先順位は「環境変数 → 永続設定 → 既定値」を提案している。`PSBOX_ALLOW_DESTRUCTIVE=0` で一時的にガードを戻せるようにする。
+設定は `os.UserConfigDir()` 配下の `psbox/config.json` にユーザー単位で保存する。優先順位は「環境変数 → 永続設定 → 既定値」とし、`PSBOX_ALLOW_DESTRUCTIVE=0` で一時的にガードを戻せる。
 
 ### CLI のサブコマンド
 
 当初の `plan`（`--json` 対応）、`explain`、`doctor`、`init` に、永続設定を扱う `config` を加える。
 
-## 未決定事項
+## 後続 Issue で具体化する事項
 
-- 永続設定ファイルの保存場所と形式。
-- `init` は設定を表示するだけか、プロファイルへの書き込みも提供するか。
-- エイリアス置換の有効化方法と、モジュール解除時の復元方法。
-- 対話・非対話実行時のガードの詳細と、プラン表示時の終了コード。
 - 各コマンドの Bash との意味の違い、非対応オプションの扱い。
-- PowerShell 7.x の最低対応バージョンと各環境の CI 構成。
+- 各環境の CI 構成。
