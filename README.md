@@ -43,6 +43,18 @@ mise run check
 
 Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。現時点の Go パッケージは足場のみで、動作テストや実行可能な CLI、PowerShell モジュールはまだありません。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
 
+### 実行環境ごとの検証方針
+
+| 環境 | 用途 |
+| --- | --- |
+| ローカル + mise | Go・PowerShell のバージョンを固定した日常開発と基本チェック |
+| Microsoft 公式の Linux コンテナ | Linux 上の PowerShell モジュール・CLI 連携の動作検証 |
+| Windows + PowerShell 7.x | パス、ファイル属性、エイリアスなど Windows 固有の挙動の検証 |
+
+コンテナ検証には、PowerShell を同梱する Microsoft 公式の .NET SDK イメージ (`mcr.microsoft.com/dotnet/sdk`) を使用する方針です。[Microsoft の案内](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-in-docker) に従い、従来の PowerShell 専用イメージは採用しません。再現性のため、使用するタグ・ダイジェストと同梱 PowerShell のバージョンはコンテナ検証の実装時に確認・固定します。
+
+現時点ではコンテナ用タスク・CI は未実装です。Linux コンテナでの成功だけで Windows 対応の検証完了とは扱いません。
+
 ## 予定している機能
 
 - `ls`、`grep`、`cat`、`head`、`tail`、`find`、`wc`、`which`、`rm` の 9 コマンドに対応。

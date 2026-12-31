@@ -62,6 +62,16 @@ PowerShell に不慣れなエンジニアが、普段から `ls -la` などの B
 - 結合短縮フラグ、引用符・エスケープ、削除のリスク制御をテストする。
 - README に正規表現の方言差（PCRE と .NET）、PowerShell のオブジェクトとテキストのパイプライン差、PowerShell 7.x の文字コード上の注意を記載する。
 
+### 実行環境と検証
+
+- 日常開発はローカル環境で行い、Go・PowerShell のバージョンは mise で管理する。
+- 構築手順は Git と mise の事前導入、リポジトリの取得、設定の確認と `mise trust`、`mise install`、`mise run doctor`、`mise run check` の順とする。具体的なコマンドは README に記載する。
+- Go・PowerShell を個別に事前導入する必要はない。タスクは `mise run`、任意のツール実行は `mise exec -- <command>` を使用でき、シェルへの mise の有効化設定は必須にしない。
+- Linux 上の PowerShell モジュールと Go CLI の連携は、Microsoft 公式の Linux コンテナを使って検証する。
+- コンテナには PowerShell 同梱の .NET SDK イメージ (`mcr.microsoft.com/dotnet/sdk`) を採用する。[Microsoft の案内](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-in-docker) で非推奨への移行が示されている従来の PowerShell 専用イメージは採用しない。
+- コンテナのタグ・ダイジェストと同梱 PowerShell のバージョンを確認・固定し、mise の開発用バージョンとの関係を明記する。具体的な固定値と実行タスク・CI は今後実装する。
+- Windows 固有のパス、ファイル属性、エイリアスなどは Windows + PowerShell 7.x で別途検証する。Linux コンテナの検証だけでは Windows 対応の保証としない。
+
 ## 提案中の具体案
 
 以下は会話で提示した案であり、詳細は今後確定する。
@@ -92,4 +102,4 @@ psbox config list
 - エイリアス置換の有効化方法と、モジュール解除時の復元方法。
 - 対話・非対話実行時のガードの詳細と、プラン表示時の終了コード。
 - 各コマンドの Bash との意味の違い、非対応オプションの扱い。
-- PowerShell 7.x の最低対応バージョンと実行検証環境。
+- PowerShell 7.x の最低対応バージョン、コンテナイメージの固定値、各環境の CI 構成。
