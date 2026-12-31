@@ -1,0 +1,27 @@
+[tools]
+go = "1.27.5"
+"aqua:PowerShell/PowerShell" = "7.7.1"
+
+[tasks.doctor]
+description = "Show development tool versions"
+run = ["go version", "pwsh -NoLogo -NoProfile -Command Get-Host"]
+
+[tasks.fmt]
+description = "Format Go source files"
+run = "go fmt ./..."
+
+[tasks.test]
+description = "Run Go tests"
+run = "go test ./..."
+
+[tasks.vet]
+description = "Run Go static checks"
+run = "go vet ./..."
+
+[tasks.build]
+description = "Compile Go packages"
+run = "go build ./..."
+
+[tasks.check]
+description = "Run tests, static checks, and compilation"
+depends = ["test", "vet", "build"]
