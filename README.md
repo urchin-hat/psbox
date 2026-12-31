@@ -31,6 +31,70 @@ PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れ
 
 ## 開発環境の構築
 
+### Windows（PowerShell 7.x）
+
+Windows Terminal などで **PowerShell 7.6 以上・8.0 未満の安定版**を開いて作業します。すでに 7.7.1 が入っていれば利用できます。WSL・Git Bash は不要です。
+
+Git・mise・PowerShell 7 が未導入の場合は、WinGet が使える環境で不足分をインストールしてください。導入済みのものはスキップします。
+
+```powershell
+winget install --exact --id Git.Git --source winget
+winget install --exact --id jdx.mise --source winget
+winget install --exact --id Microsoft.PowerShell --source winget
+```
+
+導入後はターミナルを開き直し、PowerShell 7 のタブで以下を確認します。`powershell.exe`（Windows PowerShell 5.1）ではなく、`pwsh.exe` を使用してください。
+
+```powershell
+$PSVersionTable.PSVersion
+[System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+Get-Command git, mise, pwsh
+git --version
+mise --version
+```
+
+[mise の Windows 導入手順](https://mise.jdx.dev/installing-mise.html)と [PowerShell の公式導入手順](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows)も参照できます。
+
+次にリポジトリを取得します。すでに取得済みなら、そのディレクトリへ移動して以降の手順を実行してください。保存先は変更できます。
+
+```powershell
+$workspace = Join-Path $HOME 'source'
+New-Item -ItemType Directory -Path $workspace -Force | Out-Null
+Set-Location $workspace
+git clone https://github.com/urchin-hat/psbox.git
+Set-Location .\psbox
+
+Get-Content .\mise.toml
+mise trust
+mise install
+mise run doctor
+mise run fmt
+mise run check
+mise run run -- version
+.\bin\psbox.exe version
+```
+
+`mise.toml` を確認してから `mise trust` を実行します。Go・PowerShell・ORAS は固定バージョンで導入されます。プロファイルへの mise の有効化設定や、psbox の PATH への追加は、この確認には必要ありません。
+
+`mise run check` が成功し、最後の2コマンドがどちらも `psbox 0.0.1` を表示すれば、ローカルのビルドと実行を確認できます。途中でエラーが出た場合は、その段階を解消してから進めてください。現時点では Bash コマンド変換・PowerShell モジュールはまだ確認対象ではありません。
+
+`mise run check` の Docker 起動スクリプトテストは模擬コマンドを使うため、Docker のインストール・起動は不要です。コンテナも試す場合だけ Docker Desktop を導入し、Linux containers モードで以下を実行してください。
+
+```powershell
+mise run docker -- -Command 'psbox version'
+```
+
+Windows で困ったとき:
+
+- `git`・`mise`・`pwsh` が見つからない場合はターミナル全体を開き直し、`Get-Command git, mise, pwsh` で PATH を確認します。
+- `go`・`oras` を直接呼べない場合でも、`mise exec -- go version`・`mise exec -- oras version` で使用できます。`mise run doctor` は mise が選択した開発用ツールを表示します。
+- `.ps1` の実行ポリシーで拒否された場合は `Get-ExecutionPolicy -List` で確認します。ローカルスクリプトの実行を許可する場合は、現在のセッションだけに `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` を適用してから再実行できます。組織の管理ポリシーが設定されている場合はそちらが優先されます。
+- 空白・日本語を含むパスでも確認する場合は、保存先を変更したチェックアウトで同じ手順を実行してください。パスを引数に直接書くときは引用符で囲みます。
+
+Windows 実機での検証結果は [Issue #6](https://github.com/urchin-hat/psbox/issues/6) で追跡します。OS・CPU、PowerShell と mise のバージョン、チェックアウト先に空白・日本語があるか、改行設定（`git config --show-origin --get core.autocrlf`）、失敗したコマンドとエラーを記録してください。macOS の構文確認やクロスビルドの成功だけでは Windows の動作確認済みとは扱いません。
+
+### macOS / Linux
+
 Git と [mise](https://mise.jdx.dev/getting-started.html) を事前にインストールしてください。Go と PowerShell は `mise.toml` の指定に従って導入します。
 
 ```sh
@@ -43,6 +107,8 @@ mise run check
 ```
 
 上記のコマンドは既存のシェルから実行できます。`mise run` と `mise exec` は mise が導入したツールを使用するため、シェルへの mise の有効化設定は必須ではありません。`mise trust` は、このリポジトリの設定を確認したうえで実行してください。
+
+### 共通の開発タスク
 
 | コマンド | 用途 |
 | --- | --- |
