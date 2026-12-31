@@ -4,7 +4,7 @@ BusyBox-inspired CLI & PowerShell module that translates common Bash commands in
 
 PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れたコマンドをそのまま使えるようにする CLI と PowerShell モジュールです。
 
-現在は設計と開発環境の初期構築の段階です。以下の機能は実装予定であり、コマンドを利用できる状態ではありません。合意事項と検討中の内容は [設計書](docs/design.md) に記録しています。
+現在は初期開発段階です。CLI は `psbox version` のみ実装しており、`psbox 0.0.1` を表示します。Bash コマンドの変換と PowerShell モジュールは未実装です。合意事項と検討中の内容は [設計書](docs/design.md) に記録しています。
 
 ## 技術スタック
 
@@ -14,6 +14,7 @@ PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れ
 | JSON / `go:embed` | コマンドの変換ルールと注意事項を CLI に埋め込み |
 | PowerShell 7.x (`pwsh`) | 日常利用するコマンドの shim と実行環境。モジュールは `.psm1` / `.psd1` で構成 |
 | Go 標準のテスト | 引数解析、引用符・エスケープ、安全ガードなどの振る舞いを検証 |
+| ORAS | Windows/Linux バイナリを GitHub Packages (GHCR) の OCI アーティファクトとして手動公開・取得 |
 
 対象は PowerShell 7.x のみです。Windows PowerShell 5.1 はサポートしません。開発環境は Go 1.27.5 と PowerShell 7.7.1 に固定しています。PowerShell の最低対応バージョンは今後決定します。
 
@@ -38,10 +39,57 @@ mise run check
 | `mise run fmt` | Go コードを整形 |
 | `mise run test` | `go test ./...` を実行 |
 | `mise run vet` | `go vet ./...` を実行 |
-| `mise run build` | Go パッケージをコンパイル |
+| `mise run build` | `bin/psbox`（Windows では `bin/psbox.exe`）をビルド |
+| `mise run run -- version` | ソースから `psbox version` を実行 |
 | `mise run check` | テスト・静的検査・コンパイルを実行 |
+| `mise run package` | Windows/Linux の amd64・arm64 バイナリと SHA256SUMS を作成 |
+| `mise run publish` | 検証・配布物作成後、GitHub Packages に手動公開 |
 
-Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。現時点の Go パッケージは足場のみで、動作テストや実行可能な CLI、PowerShell モジュールはまだありません。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
+Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `version` だけに対応し、引数なし・未知のコマンド・余分な引数は標準エラーに使用法を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
+
+### バイナリの手動配布
+
+配布対象は Windows と Linux の amd64・arm64 です。macOS はローカル開発に使用しますが、配布バイナリには含めません。
+
+```sh
+mise run package
+```
+
+`dist/0.0.1/` に OS・CPU 名を含む4つの実行ファイルと `SHA256SUMS` を作成します。バージョンの既定値は `cmd/psbox/main.go` の `0.0.1` です。手動の Go ビルドでは `-ldflags "-X main.version=..."` で上書きできますが、配布タスクはソースの既定値を使用します。
+
+GitHub Packages へは、Docker イメージではなくバイナリを含む OCI アーティファクトとして `ghcr.io/urchin-hat/psbox:0.0.1` に格納します。初回公開前に [GitHub の認証要件](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) に従って `write:packages` 権限のある personal access token (classic) でログインします。トークンはプロンプトに入力し、リポジトリには保存しないでください。
+
+```sh
+mise exec -- oras login ghcr.io --username urchin-hat
+mise run publish
+```
+
+`publish` は4種類のバイナリを作成し、チェックサムを確認してから手動公開します。自動公開パイプラインは用意していません。初回公開時には GitHub Packages 側の公開範囲も確認してください。
+
+利用者は [ORAS](https://oras.land/docs/installation/) で取得できます。非公開パッケージの場合は、先に読み取り権限のある認証が必要です。
+
+```sh
+oras pull ghcr.io/urchin-hat/psbox:0.0.1 --output ./psbox-download
+```
+
+Windows PowerShell 7.x（amd64）の例:
+
+```powershell
+Get-Content ./psbox-download/SHA256SUMS
+Get-FileHash ./psbox-download/psbox_0.0.1_windows_amd64.exe -Algorithm SHA256
+./psbox-download/psbox_0.0.1_windows_amd64.exe version
+```
+
+Linux（amd64）の例:
+
+```sh
+cd psbox-download
+sha256sum --check SHA256SUMS
+chmod +x psbox_0.0.1_linux_amd64
+./psbox_0.0.1_linux_amd64 version
+```
+
+Windows ではハッシュが `SHA256SUMS` の対応行と一致することを確認してください。arm64 の環境ではファイル名の `amd64` を `arm64` に読み替えます。
 
 ### 実行環境ごとの検証方針
 

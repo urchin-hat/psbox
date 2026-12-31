@@ -1,6 +1,6 @@
 # psbox 設計メモ
 
-壁打ちで決まった設計をこの文書に追記する。開発環境の初期構築を進め、コマンド本体の実装は今後行う。
+壁打ちで決まった設計をこの文書に追記する。開発環境と最小限の CLI を構築し、変換コマンド本体の実装は今後行う。
 
 ## 大前提
 
@@ -54,6 +54,10 @@ PowerShell に不慣れなエンジニアが、普段から `ls -la` などの B
 
 ### 開発・公開
 
+- 最初の CLI は `psbox version` のみとし、バージョンは `0.0.1` とする。標準出力に `psbox 0.0.1` を表示し、引数の誤りは終了コード 2、出力失敗は 1 とする。
+- 配布バイナリは Windows/Linux の amd64・arm64 を対象とする。macOS はローカル開発環境として使い、バイナリ配布には含めない。
+- GitHub Packages (GHCR) に ORAS でバイナリと SHA256SUMS を含む OCI アーティファクトを手動公開する。Docker イメージの配布とは分け、自動公開パイプラインはまだ作成しない。
+- `mise run package` で配布物を作成し、認証後に `mise run publish` で検証・作成・公開する。公開先は `ghcr.io/urchin-hat/psbox:<version>` とする。
 - 開発環境は `mise.toml` で管理し、Go 1.27.5 と PowerShell 7.7.1 を固定する。これは開発用のバージョンであり、PowerShell の最低対応バージョンとは分けて扱う。
 - Go モジュールは `github.com/urchin-hat/psbox` とし、Go 1.27.5 以上を要求する。
 - `mise run doctor` でツールのバージョンを確認し、`mise run check` で Go のテスト・静的検査・コンパイルを行う。
