@@ -1,0 +1,18 @@
+# Only development sources and documentation belong in the build context.
+**
+!go.mod
+!go.sum
+!doc.go
+!cmd/
+!cmd/**
+!internal/
+!internal/**
+!module/
+!module/**
+!scripts/
+!scripts/**
+!docs/
+!docs/**
+!README.md
+!LICENSE
+!mise.toml
