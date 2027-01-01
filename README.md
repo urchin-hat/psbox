@@ -9,13 +9,29 @@
 [![License: MIT](https://img.shields.io/github/license/urchin-hat/psbox)](LICENSE)
 
 > [!IMPORTANT]
-> **開発中です。** 現時点で利用できる CLI は `psbox version` のみです。Bash コマンドの変換と PowerShell モジュールはまだ利用できません。
+> **開発中です。** 現時点で利用できる CLI は `help` と `version` です。Bash コマンドの変換と PowerShell モジュールはまだ利用できません。
 
 BusyBox-inspired CLI & PowerShell module that translates common Bash commands into PowerShell cmdlets—with explainable output and safety guards.
 
 PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れたコマンドをそのまま使えるようにする CLI と PowerShell モジュールです。
 
 `psbox version` は `psbox 0.0.1` を表示します。合意事項と検討中の内容は [設計書](docs/design.md) に記録しています。
+
+## CLI の使い方
+
+引数なしで起動するとヘルプを表示します。ヘルプは標準出力へ表示し、終了コード 0 を返します。
+
+```powershell
+psbox
+psbox help
+psbox --help
+psbox -h
+psbox help version
+psbox version --help
+psbox version
+```
+
+ソースからは `mise run run -- help` で試せます。ヘルプには実装済みのコマンドだけを掲載し、カタログ登録済みでも未実装の変換コマンドは利用できません。
 
 ## 技術スタック
 
@@ -143,7 +159,7 @@ PowerShell 7.6 以上を対象とし、Windows PowerShell 5.1 はサポートし
 | `mise run test:docker` | Docker を起動せず、起動スクリプトの引数・エラー処理をテスト |
 | `mise run test:installer` | ユーザー PATH 永続化を模擬してインストーラー・アンインストーラーをテスト |
 
-Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `version` だけに対応し、引数なし・未知のコマンド・余分な引数は標準エラーに使用法を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
+Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `help` と `version` に対応し、未知のコマンド・ヘルプ対象・余分な引数は標準エラーに診断を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
 
 `test:installer` は実際のユーザー PATH を変更せず、メモリ上の値で追加・重複防止・削除を検証します。パス解決・配布アセット選択も各 OS で実行します。Windows では一時ディレクトリ内のアンインストールを確認し、macOS/Linux ではその統合確認をスキップして非対応 OS の拒否を検証します。成功しても Windows のユーザー PATH 永続化そのものを実機確認したことにはなりません。
 
