@@ -16,8 +16,7 @@ func TestRun(t *testing.T) {
 		err  string
 	}{
 		{"version", []string{"version"}, 0, "psbox 0.0.1\n", ""},
-		{"missing command", nil, 2, "", "usage: psbox version\n"},
-		{"unknown command", []string{"ls"}, 2, "", "usage: psbox version\n"},
+		{"unknown command", []string{"ls"}, 2, "", "psbox: unknown command \"ls\"\nRun 'psbox help' for usage.\n"},
 		{"extra argument", []string{"version", "extra"}, 2, "", "usage: psbox version\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -37,11 +36,75 @@ func (failingWriter) Write([]byte) (int, error) {
 }
 
 func TestOutputFailure(t *testing.T) {
-	var stderr bytes.Buffer
-	if code := run([]string{"version"}, failingWriter{}, &stderr); code != 1 {
-		t.Fatalf("exit code = %d, want 1", code)
+	for _, args := range [][]string{{"version"}, nil, {"help"}, {"help", "version"}, {"version", "--help"}} {
+		var stderr bytes.Buffer
+		if code := run(args, failingWriter{}, &stderr); code != 1 {
+			t.Fatalf("%q: exit code = %d, want 1", args, code)
+		}
+		if !strings.Contains(stderr.String(), "output unavailable") {
+			t.Fatalf("%q: missing output error: %q", args, stderr.String())
+		}
 	}
-	if !strings.Contains(stderr.String(), "output unavailable") {
-		t.Fatalf("missing output error: %q", stderr.String())
+}
+
+func TestRootHelp(t *testing.T) {
+	var baseline string
+	for _, args := range [][]string{nil, {"help"}, {"--help"}, {"-h"}} {
+		var stdout, stderr bytes.Buffer
+		if code := run(args, &stdout, &stderr); code != 0 || stderr.Len() != 0 {
+			t.Fatalf("%q: code %d, stderr %q", args, code, stderr.String())
+		}
+		text := stdout.String()
+		for _, want := range []string{"Usage:", "help [command]", "version", "not implemented yet"} {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%q: help is missing %q", args, want)
+			}
+		}
+		for _, command := range []string{"plan", "explain", "init", "doctor", "config", "ls", "rm"} {
+			if strings.Contains(text, "\n  "+command+" ") {
+				t.Fatalf("help advertises unimplemented command %s", command)
+			}
+		}
+		if baseline == "" {
+			baseline = text
+		} else if text != baseline {
+			t.Fatalf("%q: root help differs from no-argument invocation", args)
+		}
+	}
+}
+
+func TestCommandHelp(t *testing.T) {
+	for _, tt := range []struct {
+		args  []string
+		usage string
+	}{
+		{[]string{"help", "version"}, "Usage: psbox version"},
+		{[]string{"version", "--help"}, "Usage: psbox version"},
+		{[]string{"version", "-h"}, "Usage: psbox version"},
+		{[]string{"help", "help"}, "Usage: psbox help [command]"},
+		{[]string{"help", "--help"}, "Usage: psbox help [command]"},
+		{[]string{"help", "-h"}, "Usage: psbox help [command]"},
+	} {
+		var stdout, stderr bytes.Buffer
+		code := run(tt.args, &stdout, &stderr)
+		if code != 0 || stderr.Len() != 0 || !strings.HasPrefix(stdout.String(), tt.usage+"\n") {
+			t.Fatalf("%q: code %d, stdout %q, stderr %q", tt.args, code, stdout.String(), stderr.String())
+		}
+	}
+}
+
+func TestInvalidHelp(t *testing.T) {
+	for _, args := range [][]string{
+		{"help", "unknown"}, {"help", ""}, {"help", "ls"},
+		{"help", "version", "extra"}, {"help", "--help", "extra"},
+		{"--help", "version"}, {"-h", "extra"}, {"--unknown"},
+		{"version", "extra", "--help"}, {"version", "help"},
+		{"ls", "-h"}, {"plan", "ls", "-h"},
+	} {
+		var stdout, stderr bytes.Buffer
+		code := run(args, &stdout, &stderr)
+		if code != 2 || stdout.Len() != 0 || stderr.Len() == 0 {
+			t.Fatalf("%q: code %d, stdout %q, stderr %q", args, code, stdout.String(), stderr.String())
+		}
 	}
 }
