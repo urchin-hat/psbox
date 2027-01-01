@@ -108,6 +108,24 @@ mise run check
 
 上記のコマンドは既存のシェルから実行できます。`mise run` と `mise exec` は mise が導入したツールを使用するため、シェルへの mise の有効化設定は必須ではありません。`mise trust` は、このリポジトリの設定を確認したうえで実行してください。
 
+### Windows へのインストール
+
+PowerShell 7.x で次の1行を実行します。管理者権限は不要です。最新リリースの Windows amd64 または arm64 バイナリを `%LOCALAPPDATA%\psbox\bin\psbox.exe` に配置し、ユーザー環境変数 `Path` に配置先を追加します。
+
+```powershell
+irm https://raw.githubusercontent.com/urchin-hat/psbox/main/scripts/install.ps1 | iex
+```
+
+再実行するとバイナリを更新し、`Path` の重複登録は避けます。実行中のターミナルでもすぐに `psbox.exe` を使用できます。
+
+アンインストールする場合は次の1行を実行します。`%LOCALAPPDATA%\psbox` とユーザー `Path` の該当エントリを削除します。
+
+```powershell
+irm https://raw.githubusercontent.com/urchin-hat/psbox/main/scripts/uninstall.ps1 | iex
+```
+
+PowerShell 7.6 以上を対象とし、Windows PowerShell 5.1 はサポートしません。
+
 ### 共通の開発タスク
 
 | コマンド | 用途 |
@@ -123,6 +141,7 @@ mise run check
 | `mise run publish` | 検証・配布物作成後、GitHub Packages に手動公開 |
 | `mise run docker` | 開発用イメージをビルドし、PowerShell の対話セッションを起動 |
 | `mise run test:docker` | Docker を起動せず、起動スクリプトの引数・エラー処理をテスト |
+| `mise run test:installer` | Windows インストーラーとアンインストーラーをテスト |
 
 Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `version` だけに対応し、引数なし・未知のコマンド・余分な引数は標準エラーに使用法を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
 
