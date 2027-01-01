@@ -13,8 +13,18 @@ function Get-PsboxAppDirectory {
     return Join-Path $LocalAppData $AppName
 }
 
+function Get-PsboxUserPath {
+    return [Environment]::GetEnvironmentVariable('Path', 'User')
+}
+
+function Set-PsboxUserPath {
+    param([string] $Value)
+
+    [Environment]::SetEnvironmentVariable('Path', $Value, 'User')
+}
+
 function Get-PsboxUserPathEntries {
-    $pathValue = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $pathValue = Get-PsboxUserPath
     if (-not $pathValue) {
         return @()
     }
@@ -39,7 +49,7 @@ function Remove-PsboxPathEntry {
     $entries = @(Get-PsboxUserPathEntries | Where-Object {
         -not (Test-PsboxPathEntry -PathEntry $_ -Entries @($InstallDirectory))
     })
-    [Environment]::SetEnvironmentVariable('Path', (($entries | Where-Object { $_ }) -join ';'), 'User')
+    Set-PsboxUserPath -Value (($entries | Where-Object { $_ }) -join ';')
 
     $processEntries = @($env:Path -split ';' | Where-Object { $_ } | Where-Object {
         -not (Test-PsboxPathEntry -PathEntry $_ -Entries @($InstallDirectory))
