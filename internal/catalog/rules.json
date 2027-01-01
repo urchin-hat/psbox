@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "name": "ls",
+      "cmdlet": "Microsoft.PowerShell.Management\\Get-ChildItem",
+      "risk": "read",
+      "min_operands": 0,
+      "max_operands": -1,
+      "flags": [{"name":"-a"}, {"name":"-l"}, {"name":"-h"}],
+      "caveats": ["Output is text, not FileInfo objects.", "Hidden file attributes differ between Windows and Unix."]
+    },
+    {
+      "name": "grep",
+      "cmdlet": "Microsoft.PowerShell.Utility\\Select-String",
+      "risk": "read",
+      "min_operands": 1,
+      "max_operands": -1,
+      "flags": [{"name":"-i"}, {"name":"-n"}, {"name":"-v"}, {"name":"-r"}],
+      "caveats": ["Patterns use .NET regular expressions, not grep BRE, ERE, or PCRE.", "The first operand is the pattern; an empty pattern is valid."]
+    },
+    {
+      "name": "cat",
+      "cmdlet": "Microsoft.PowerShell.Management\\Get-Content",
+      "risk": "read",
+      "min_operands": 0,
+      "max_operands": -1,
+      "flags": [{"name":"-n"}],
+      "caveats": ["Line-oriented text output does not preserve the original byte stream.", "Without file operands, text pipeline input is required."]
+    },
+    {
+      "name": "head",
+      "cmdlet": "Microsoft.PowerShell.Management\\Get-Content",
+      "risk": "read",
+      "min_operands": 0,
+      "max_operands": 1,
+      "flags": [{"name":"-n", "value":"count"}],
+      "caveats": ["MVP accepts at most one file or text pipeline input.", "Line counts must be decimal integers from 0 to 2147483647."]
+    },
+    {
+      "name": "tail",
+      "cmdlet": "Microsoft.PowerShell.Management\\Get-Content",
+      "risk": "read",
+      "min_operands": 0,
+      "max_operands": 1,
+      "flags": [{"name":"-n", "value":"count"}, {"name":"-f"}],
+      "caveats": ["MVP accepts at most one file or text pipeline input.", "Line counts must be decimal integers from 0 to 2147483647.", "Follow mode input requirements are validated by the command implementation."]
+    },
+    {
+      "name": "find",
+      "cmdlet": "Microsoft.PowerShell.Management\\Get-ChildItem",
+      "risk": "read",
+      "min_operands": 0,
+      "max_operands": 1,
+      "flags": [{"name":"-name", "value":"string"}, {"name":"-type", "value":"choice", "choices":["f", "d"]}],
+      "caveats": ["MVP accepts one search root; omission means the current directory.", "Only -name and -type f/d are supported; this is not the full find expression language."]
+    },
+    {
+      "name": "wc",
+      "cmdlet": "Microsoft.PowerShell.Utility\\Measure-Object",
+      "risk": "read",
+      "min_operands": 0,
+      "max_operands": -1,
+      "flags": [{"name":"-l"}, {"name":"-w"}, {"name":"-c"}],
+      "caveats": ["-c counts bytes, not characters.", "Pipeline byte counts use UTF-8 without BOM and append LF to each input element."]
+    },
+    {
+      "name": "which",
+      "cmdlet": "Microsoft.PowerShell.Core\\Get-Command",
+      "risk": "read",
+      "min_operands": 1,
+      "max_operands": -1,
+      "flags": [],
+      "caveats": ["PowerShell command lookup includes functions and aliases, not only executable paths."]
+    },
+    {
+      "name": "rm",
+      "cmdlet": "Microsoft.PowerShell.Management\\Remove-Item",
+      "risk": "destructive",
+      "min_operands": 1,
+      "max_operands": -1,
+      "flags": [{"name":"-r", "requires_opt_in":true}, {"name":"-f", "requires_opt_in":true}],
+      "caveats": ["Recursive or forced removal requires explicit opt-in.", "Without -r, only files may be removed.", "Parsing and planning never execute removal."]
+    }
+  ]
+}
