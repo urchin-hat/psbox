@@ -24,6 +24,7 @@ function Get-AliasSnapshot {
                 Definition = $alias.Definition
                 Options = $alias.Options
                 Description = $alias.Description
+                Module = $alias.Module
             }
         }
     }
@@ -119,17 +120,21 @@ func main(){captured,_:=json.Marshal(os.Args[1:]);os.WriteFile(os.Getenv("PSBOX_
     Assert-Failure { ls }
     $plan = New-Plan; $plan.extra = 'ignored'; Set-Plan $plan
     Assert-True ((ls) -ceq 'executed') 'Additional JSON field rejected.'
+    Remove-Module psbox
+    foreach ($name in $before.Keys) {
+        $after = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue
+        if ($null -eq $before[$name]) { Assert-True ($null -eq $after) "Alias $name leaked after module removal." }
+        else {
+            Assert-True ($null -ne $after) "Alias $name was removed after module removal."
+            Assert-True ($after.Definition -ceq $before[$name].Definition -and $after.Options -eq $before[$name].Options -and $after.Description -ceq $before[$name].Description -and [object]::ReferenceEquals($after.Module, $before[$name].Module)) "Alias $name was not restored after module removal."
+        }
+    }
+    Import-Module (Join-Path $PSScriptRoot 'psbox.psd1') -ArgumentList $fixture
     Set-Alias ls Get-Location -Scope Global
     Remove-Module psbox
     Assert-True ((Get-Alias ls).Definition -ceq 'Get-Location') 'User alias change was overwritten.'
     Remove-Alias ls -Scope Global
     if ($null -ne $before.ls) { Set-Alias ls $before.ls.Definition -Option $before.ls.Options -Description $before.ls.Description -Scope Global }
-    foreach ($name in $before.Keys) {
-        $after = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue
-        if ($null -ne $before[$name] -and $null -eq $after) {
-            Set-Alias $name $before[$name].Definition -Option $before[$name].Options -Description $before[$name].Description -Scope Global -Force
-        }
-    }
     foreach ($name in $before.Keys) {
         $after = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue
         if ($null -eq $before[$name]) { Assert-True ($null -eq $after) "Alias $name leaked." }
@@ -141,18 +146,12 @@ func main(){captured,_:=json.Marshal(os.Args[1:]);os.WriteFile(os.Getenv("PSBOX_
     # Failure after several aliases were installed must roll those back.
     Set-Alias tail Get-Content -Option ReadOnly -Scope Global
     Assert-Failure { Import-Module (Join-Path $PSScriptRoot 'psbox.psd1') -ArgumentList $fixture }
-    foreach ($name in @('ls','grep','cat','head','tail','find','wc','which','rm')) {
-        $after = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue
-        if ($null -ne $before[$name] -and $null -eq $after) {
-            Set-Alias $name $before[$name].Definition -Option $before[$name].Options -Description $before[$name].Description -Scope Global -Force
-        }
-    }
     foreach ($name in @('ls','grep','cat','head')) {
         $after = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue
         if ($null -eq $before[$name]) { Assert-True ($null -eq $after) 'Partial alias installation leaked.' }
         else {
             Assert-True ($null -ne $after) "Partial alias $name was removed."
-            Assert-True ($after.Definition -ceq $before[$name].Definition) 'Partial alias installation not restored.'
+            Assert-True ($after.Definition -ceq $before[$name].Definition -and [object]::ReferenceEquals($after.Module, $before[$name].Module)) 'Partial alias installation not restored.'
         }
     }
     Assert-True ((Get-Alias tail).Definition -ceq 'Get-Content') 'ReadOnly alias changed.'
