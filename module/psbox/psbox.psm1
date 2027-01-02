@@ -96,14 +96,25 @@ clean { if ($null -ne $pipeline) { $pipeline.Clean() } }
 }
 
 $script:SavedAliases = @{}
+$script:AliasModuleSetter = [Management.Automation.AliasInfo].GetMethod(
+    'set_Module',
+    [Reflection.BindingFlags]::Instance -bor [Reflection.BindingFlags]::NonPublic
+)
+if ($null -eq $script:AliasModuleSetter) { throw 'Unable to restore PowerShell alias ownership.' }
+
 function Restore-PsboxAliases {
     foreach ($name in $script:SavedAliases.Keys) {
         $current = Get-Alias -Name $name -Scope Global -ErrorAction SilentlyContinue
         $owned = "psbox\Invoke-Psbox$($script:Commands[$name])"
-        if ($null -ne $current -and $current.Definition -cne $owned) { continue }
+        if ($null -eq $current -or $current.Definition -cne $owned) { continue }
         $saved = $script:SavedAliases[$name]
         if ($null -eq $saved) { Remove-Alias -Name $name -Scope Global -Force -ErrorAction Stop }
-        else { Set-Alias -Name $name -Value $saved.Definition -Option $saved.Options -Description $saved.Description -Scope Global -Force -ErrorAction Stop }
+        else {
+            Set-Alias -Name $name -Value $saved.Definition -Option $saved.Options -Description $saved.Description -Scope Global -Force -ErrorAction Stop
+            $restored = Get-Alias -Name $name -Scope Global -ErrorAction Stop
+            # Remove-Module deletes aliases that still identify this module as their owner.
+            $script:AliasModuleSetter.Invoke($restored, [object[]] @($saved.Module))
+        }
     }
 }
 try {
@@ -117,17 +128,5 @@ try {
         Set-Alias -Name $name -Value "psbox\Invoke-Psbox$($script:Commands[$name])" -Scope Global -ErrorAction Stop
     }
 } catch { Restore-PsboxAliases; throw }
-$ExecutionContext.SessionState.Module.OnRemove = {
-    foreach ($name in $script:SavedAliases.Keys) {
-        $current = Get-Alias -Name $name -Scope Global -ErrorAction SilentlyContinue
-        $owned = "psbox\Invoke-Psbox$($script:Commands[$name])"
-        if ($null -ne $current -and $current.Definition -cne $owned) { continue }
-        $saved = $script:SavedAliases[$name]
-        if ($null -eq $saved) {
-            Remove-Alias -Name $name -Scope Global -Force -ErrorAction SilentlyContinue
-        } else {
-            Set-Alias -Name $name -Value $saved.Definition -Option $saved.Options -Description $saved.Description -Scope Global -Force -ErrorAction Stop
-        }
-    }
-}
+$ExecutionContext.SessionState.Module.OnRemove = { Restore-PsboxAliases }
 Export-ModuleMember -Function ($script:Commands.Values | ForEach-Object { "Invoke-Psbox$_" })
