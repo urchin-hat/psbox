@@ -18,7 +18,7 @@ Examples:
   psbox help version
 
 Development status:
-  Bash command translation and the PowerShell module are not implemented yet.
+  ls is implemented. Other Bash command translations are not implemented yet.
 `
 
 const helpHelp = `Usage: psbox help [command]
@@ -67,12 +67,12 @@ const planHelp = `Usage: psbox plan [--json] [--] <command> [args...]
 Preview a PowerShell translation without executing it.
 --json emits one schema_version 1 JSON object, including errors.
 Options after <command> belong to the target command.
-Command conversions are not implemented yet; registered commands return usage errors.
+ls supports -a, -l, -la, and -lh. Other command conversions remain unimplemented.
 `
 
 const explainHelp = `Usage: psbox explain [--] <command> [args...]
 
 Explain the same plan, supported options, caveats, and guard decisions.
 Never execute the target command. PSBOX_EXPLAIN=0 does not hide this output.
-Command conversions are not implemented yet; registered commands return usage errors.
+ls supports -a, -l, -la, and -lh. Other command conversions remain unimplemented.
 `
