@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/github/license/urchin-hat/psbox)](LICENSE)
 
 > [!IMPORTANT]
-> **開発中です。** 現時点で利用できる CLI は `help`・`version`・`config` です。Bash コマンドの変換と PowerShell モジュールはまだ利用できません。
+> **開発中です。** 現時点で利用できる CLI は `help`・`version`・`config`・`plan`・`explain` です。Bash コマンドの変換と PowerShell モジュールはまだ利用できません。
 
 BusyBox-inspired CLI & PowerShell module that translates common Bash commands into PowerShell cmdlets—with explainable output and safety guards.
 
@@ -33,6 +33,23 @@ psbox version
 
 ソースからは `mise run run -- help` で試せます。ヘルプには実装済みのコマンドだけを掲載し、カタログ登録済みでも未実装の変換コマンドは利用できません。
 
+## 変換プランの確認
+
+```sh
+psbox help plan
+psbox help explain
+psbox plan --json -- ls -a
+psbox explain -- ls -a
+```
+
+`plan` は変換プランをテキストまたは JSON で、`explain` は同じプランと対応オプションを表示するためのコマンドです。対象操作を実行せず、PowerShell も起動しません。`PSBOX_EXPLAIN=0` でも明示的な表示は抑止しません。
+
+**現在は共通基盤のみ実装済みで、9コマンドの変換は未実装です。** 上の `plan`・`explain` の例は終了コード 2 となります。JSON モードでは `ok: false`、`blocked: true`、`powershell: null`、`error.code: "usage"` を返し、stderr は空です。テキストモードでは stderr に未実装の理由を表示します。成功プランと削除ブロック（終了コード 3）の出力は、テスト用変換処理で検証しています。
+
+CLI のオプションは対象コマンドより前に置きます。`psbox plan ls -h` の `-h` は ls のフラグです。`psbox plan --json -- rm -- -draft.txt` では、最後の `--` によって `-draft.txt` をパスとして扱います。argv の空文字や順序は維持しますが、ホストの PowerShell が先に展開した変数は復元しません。リテラルの `$` が必要なら PowerShell の単一引用符を使ってください。
+
+JSON・エラー処理と後続実装への接続は [plan・explain の基盤](docs/plan.md) を参照してください。
+
 ## ユーザー設定
 
 ```sh
@@ -46,7 +63,7 @@ psbox config set allow-destructive false
 
 保存先は `os.UserConfigDir()` 配下の `psbox/config.json` です。通常、Windows は `%AppData%`、macOS は `~/Library/Application Support`、Linux は `$XDG_CONFIG_HOME`（未設定なら `~/.config`）の配下です。`config set` は環境変数による上書き中でも保存値を変更できます。設定の破損・不正な値・読み書きの失敗は終了コード 1、不正な引数は 2 とし、破損ファイルを初期化しません。
 
-現時点では設定の保存・表示まで実装済みです。説明表示と削除ガードへの適用は、後続の plan・shim 実装で行います。
+現時点では設定の保存・表示まで実装済みです。plan の基盤は設定を読み込みますが、実際の説明表示と削除ガード付き実行は、後続のコマンド変換・shim 実装で利用できるようになります。
 
 ## 技術スタック
 
@@ -174,7 +191,7 @@ PowerShell 7.6 以上を対象とし、Windows PowerShell 5.1 はサポートし
 | `mise run test:docker` | Docker を起動せず、起動スクリプトの引数・エラー処理をテスト |
 | `mise run test:installer` | ユーザー PATH 永続化を模擬してインストーラー・アンインストーラーをテスト |
 
-Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `help`・`version`・`config` に対応し、未知のコマンド・ヘルプ対象・余分な引数は標準エラーに診断を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
+Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `help`・`version`・`config`・`plan`・`explain` に対応し、未知のコマンド・ヘルプ対象・余分な引数は標準エラーに診断を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。Go テスト内で PowerShell の文字列リテラルとネイティブ引数転送を検証します。`pwsh` がない環境では該当テストをスキップするため、固定ツールが揃う `mise run check` を推奨します。モジュールの統合テストはモジュール実装時に追加します。
 
 `test:installer` は実際のユーザー PATH を変更せず、メモリ上の値で追加・重複防止・削除を検証します。パス解決・配布アセット選択も各 OS で実行します。Windows では一時ディレクトリ内のアンインストールを確認し、macOS/Linux ではその統合確認をスキップして非対応 OS の拒否を検証します。成功しても Windows のユーザー PATH 永続化そのものを実機確認したことにはなりません。
 
@@ -273,7 +290,7 @@ CI は未実装です。Linux コンテナでの成功だけで Windows 対応�
 - `ls -la` のような結合短縮フラグを解釈し、PowerShell の cmdlet に変換。
 - 変換先を `# -> <cmdlet>` として表示。説明はパイプライン出力に混ぜず、設定で無効化可能。
 - 再帰・強制削除は既定でブロック。利用者が明示的に解禁でき、後から `psbox` コマンドで設定変更可能。
-- `plan`、`explain`、`doctor`、`init` を提供予定。
+- `plan`・`explain` の共通基盤を実装済み。各コマンドの変換、`doctor`・`init` は提供予定。
 
 ## Bash との違い
 

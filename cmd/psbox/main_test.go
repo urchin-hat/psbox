@@ -60,7 +60,7 @@ func TestRootHelp(t *testing.T) {
 				t.Fatalf("%q: help is missing %q", args, want)
 			}
 		}
-		for _, command := range []string{"plan", "explain", "init", "doctor", "ls", "rm"} {
+		for _, command := range []string{"init", "doctor", "ls", "rm"} {
 			if strings.Contains(text, "\n  "+command+" ") {
 				t.Fatalf("help advertises unimplemented command %s", command)
 			}
@@ -78,6 +78,10 @@ func TestCommandHelp(t *testing.T) {
 		args  []string
 		usage string
 	}{
+		{[]string{"help", "plan"}, "Usage: psbox plan [--json] [--] <command> [args...]"},
+		{[]string{"plan", "-h"}, "Usage: psbox plan [--json] [--] <command> [args...]"},
+		{[]string{"help", "explain"}, "Usage: psbox explain [--] <command> [args...]"},
+		{[]string{"explain", "--help"}, "Usage: psbox explain [--] <command> [args...]"},
 		{[]string{"help", "version"}, "Usage: psbox version"},
 		{[]string{"version", "--help"}, "Usage: psbox version"},
 		{[]string{"version", "-h"}, "Usage: psbox version"},
@@ -94,6 +98,7 @@ func TestCommandHelp(t *testing.T) {
 }
 
 func TestInvalidHelp(t *testing.T) {
+	isolateUserConfig(t)
 	for _, args := range [][]string{
 		{"help", "unknown"}, {"help", ""}, {"help", "ls"},
 		{"help", "version", "extra"}, {"help", "--help", "extra"},
