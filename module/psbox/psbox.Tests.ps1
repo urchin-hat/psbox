@@ -12,6 +12,23 @@ function Assert-Failure([scriptblock] $Action) {
     try { & $Action } catch { $caught = $true }
     Assert-True $caught 'Expected rejection.'
 }
+function Get-AliasSnapshot {
+    param([string[]] $Names)
+    $snapshot = @{}
+    foreach ($name in $Names) {
+        $alias = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue
+        if ($null -eq $alias) {
+            $snapshot[$name] = $null
+        } else {
+            $snapshot[$name] = [PSCustomObject]@{
+                Definition = $alias.Definition
+                Options = $alias.Options
+                Description = $alias.Description
+            }
+        }
+    }
+    return $snapshot
+}
 function Set-Plan($Plan) { [IO.File]::WriteAllText($env:PSBOX_TEST_PLAN, (ConvertTo-Json -Depth 10 -Compress -InputObject $Plan)) }
 function New-Plan {
     return @{ schema_version=1;ok=$true;powershell="'executed'";input_mode='none';explain=$false;risk='read';requires_opt_in=$false;blocked=$false;caveats=@();error=$null }
@@ -31,8 +48,7 @@ func main(){captured,_:=json.Marshal(os.Args[1:]);os.WriteFile(os.Getenv("PSBOX_
     $env:PSBOX_TEST_PLAN = Join-Path $temp 'plan.json'
     $env:PSBOX_TEST_CODE = '0'
     $env:PSBOX_TEST_ARGS = Join-Path $temp 'args.json'
-    $before = @{}
-    foreach ($name in @('ls','grep','cat','head','tail','find','wc','which','rm')) { $before[$name] = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue }
+    $before = Get-AliasSnapshot @('ls','grep','cat','head','tail','find','wc','which','rm')
     Import-Module (Join-Path $PSScriptRoot 'psbox.psd1') -ArgumentList $fixture
     Set-Plan (New-Plan)
     $result = ls -la '' '日本語' '$HOME' "a'b" '‘’‚‛' "line1`nline2" 'C:\a b\x' '\\server\share\x'
@@ -110,16 +126,34 @@ func main(){captured,_:=json.Marshal(os.Args[1:]);os.WriteFile(os.Getenv("PSBOX_
     if ($null -ne $before.ls) { Set-Alias ls $before.ls.Definition -Option $before.ls.Options -Description $before.ls.Description -Scope Global }
     foreach ($name in $before.Keys) {
         $after = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue
+        if ($null -ne $before[$name] -and $null -eq $after) {
+            Set-Alias $name $before[$name].Definition -Option $before[$name].Options -Description $before[$name].Description -Scope Global -Force
+        }
+    }
+    foreach ($name in $before.Keys) {
+        $after = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue
         if ($null -eq $before[$name]) { Assert-True ($null -eq $after) "Alias $name leaked." }
-        else { Assert-True ($after.Definition -ceq $before[$name].Definition -and $after.Options -eq $before[$name].Options -and $after.Description -ceq $before[$name].Description) "Alias $name not restored." }
+        else {
+            Assert-True ($null -ne $after) "Alias $name was removed."
+            Assert-True ($after.Definition -ceq $before[$name].Definition -and $after.Options -eq $before[$name].Options -and $after.Description -ceq $before[$name].Description) "Alias $name not restored."
+        }
     }
     # Failure after several aliases were installed must roll those back.
     Set-Alias tail Get-Content -Option ReadOnly -Scope Global
     Assert-Failure { Import-Module (Join-Path $PSScriptRoot 'psbox.psd1') -ArgumentList $fixture }
+    foreach ($name in @('ls','grep','cat','head','tail','find','wc','which','rm')) {
+        $after = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue
+        if ($null -ne $before[$name] -and $null -eq $after) {
+            Set-Alias $name $before[$name].Definition -Option $before[$name].Options -Description $before[$name].Description -Scope Global -Force
+        }
+    }
     foreach ($name in @('ls','grep','cat','head')) {
         $after = Get-Alias $name -Scope Global -ErrorAction SilentlyContinue
         if ($null -eq $before[$name]) { Assert-True ($null -eq $after) 'Partial alias installation leaked.' }
-        else { Assert-True ($after.Definition -ceq $before[$name].Definition) 'Partial alias installation not restored.' }
+        else {
+            Assert-True ($null -ne $after) "Partial alias $name was removed."
+            Assert-True ($after.Definition -ceq $before[$name].Definition) 'Partial alias installation not restored.'
+        }
     }
     Assert-True ((Get-Alias tail).Definition -ceq 'Get-Content') 'ReadOnly alias changed.'
     Remove-Alias tail -Scope Global -Force
