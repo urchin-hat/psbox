@@ -1,6 +1,6 @@
 # plan・explain の基盤
 
-#8 は共通の解析・設定適用・表示を担当し、各コマンドの変換は #12〜#20 で追加する。現時点でカタログ登録された9コマンドはいずれも未実装の使用法エラーとなる。CLI 本体は対象コマンドや PowerShell を起動せず、プランの表示だけを行う。
+#8 は共通の解析・設定適用・表示を担当し、各コマンドの変換は #12〜#20 で追加する。現時点では ls のみ変換が実装済みで、`psbox ls` は変換結果を実行する。`plan` と `explain` は引き続きプレビュー専用であり、PowerShell を起動しない。
 
 ## 使用例
 
@@ -10,10 +10,10 @@ psbox plan --json -- ls -a
 psbox explain -- ls -a
 ```
 
-`plan --json -- ls -a` は終了コード 2 で JSON の error.code に usage を返す。powershell は null、ok は false、blocked は true。引数は `["-a"]` として維持し、設定を解決できれば explain にその有効値を入れる。`explain -- ls -a` も終了コード 2 で、stderr に以下を表示する。
+`plan --json -- ls -a` は終了コード 0 で変換結果を JSON に返すが、対象操作は実行しない。ls 以外の未実装コマンドは終了コード 2 で `error.code` に usage を返す。例えば `psbox plan --json -- grep pattern` の powershell は null、ok は false、blocked は true となる。`explain -- grep pattern` も終了コード 2 で、stderr に以下を表示する。
 
 ```text
-psbox: usage: ls: command conversion is not implemented
+psbox: usage: grep: command conversion is not implemented
 ```
 
 対象コマンドを省略した場合も JSON で診断する。
@@ -59,7 +59,7 @@ JSON のフィールド・終了コードは [MVP 実行契約](mvp-contract.md)
 
 Go テストで成功・ブロック・使用法・設定・内部・出力エラー、JSON の単一オブジェクトと必須フィールド、CLI/対象のオプション境界を検証する。成功・ブロックの共通処理にはテスト用変換関数を注入し、製品の CLI には登録しない。削除テストは実行せず、一時ファイルが残り、ソースに含む書込処理も実行されないことを検証する。
 
-`pwsh` が利用可能なら、Go テストから PowerShell 7.x を起動して次も検証する。
+`pwsh` が利用可能なら、Go テストから PowerShell 7.x を起動して次も検証する。`psbox ls` の統合テストは一時領域のディレクトリだけを対象にし、正常出力・引数リテラル化・コマンドレットエラーを確認する。
 
 - 空文字・Unicode・引用符（通常および typographic）・改行・ドル記号・バッククォート・Windows/UNC パスの往復。
 - 一時領域への書込みを試みる文字列を埋め込んでも、コードとして実行されないこと。

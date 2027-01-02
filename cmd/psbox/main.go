@@ -35,6 +35,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, fmt.Sprintf("psbox: unknown help topic %q", topic))
 	case "plan", "explain":
 		return runPlan(args[1:], args[0] == "explain", stdout, stderr)
+	case "ls":
+		return runLs(args[1:], stdout, stderr)
 	case "config":
 		return runConfig(args[1:], stdout, stderr)
 	case "version":
