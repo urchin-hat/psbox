@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/github/license/urchin-hat/psbox)](LICENSE)
 
 > [!IMPORTANT]
-> **開発中です。** 現時点で利用できる CLI は `help`・`version`・`config`・`plan`・`explain` です。Bash コマンドの変換は未実装です。PowerShell モジュールの共通基盤は開発用に読込できます。
+> **開発中です。** 現時点で利用できる CLI は `help`・`version`・`config`・`plan`・`explain` です。Bash コマンドのうち `ls` の変換を実装済みで、その他は未実装です。PowerShell モジュールの共通基盤は開発用に読込できます。
 
 BusyBox-inspired CLI & PowerShell module that translates common Bash commands into PowerShell cmdlets—with explainable output and safety guards.
 
@@ -44,7 +44,19 @@ psbox explain -- ls -a
 
 `plan` は変換プランをテキストまたは JSON で、`explain` は同じプランと対応オプションを表示するためのコマンドです。対象操作を実行せず、PowerShell も起動しません。`PSBOX_EXPLAIN=0` でも明示的な表示は抑止しません。
 
-**現在は共通基盤のみ実装済みで、9コマンドの変換は未実装です。** 上の `plan`・`explain` の例は終了コード 2 となります。JSON モードでは `ok: false`、`blocked: true`、`powershell: null`、`error.code: "usage"` を返し、stderr は空です。テキストモードでは stderr に未実装の理由を表示します。成功プランと削除ブロック（終了コード 3）の出力は、テスト用変換処理で検証しています。
+**現在は `ls` の変換を実装済みで、残りの8コマンドは未実装です。** 未実装コマンドの `plan`・`explain` は終了コード 2 となります。JSON モードでは `ok: false`、`blocked: true`、`powershell: null`、`error.code: "usage"` を返し、stderr は空です。テキストモードでは stderr に未実装の理由を表示します。成功プランと削除ブロック（終了コード 3）の出力は、テスト用変換処理で検証しています。
+
+## `ls` の使い方
+
+```sh
+psbox plan -- ls
+psbox plan -- ls -a
+psbox plan -- ls -l
+psbox plan -- ls -la
+psbox plan -- ls -lh ./src ./docs
+```
+
+`ls` は `Get-ChildItem -LiteralPath` を使い、-a は隠し項目を含め、-l は詳細テキスト、-lh は詳細表示と読みやすいサイズを出します。出力は1項目1行の文字列で、FileInfo オブジェクトや端末幅に依存する表を返しません。複数パスでは各パス名を見出しにします。-h 単独では使用法エラー、空ディレクトリでは出力なしです。空白・日本語・Windows のドライブ/UNC パスはリテラルパスとして扱います。
 
 CLI のオプションは対象コマンドより前に置きます。`psbox plan ls -h` の `-h` は ls のフラグです。`psbox plan --json -- rm -- -draft.txt` では、最後の `--` によって `-draft.txt` をパスとして扱います。argv の空文字や順序は維持しますが、ホストの PowerShell が先に展開した変数は復元しません。リテラルの `$` が必要なら PowerShell の単一引用符を使ってください。
 

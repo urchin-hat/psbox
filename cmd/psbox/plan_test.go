@@ -271,7 +271,7 @@ func TestPlanTextAndExplain(t *testing.T) {
 		deps := testPlanDependencies(t)
 		deps.translate = render.Render
 		var out, err bytes.Buffer
-		if code := runPlanWith([]string{"ls"}, detailed, &out, &err, deps); code != 2 || out.Len() != 0 || !strings.Contains(err.String(), "usage:") {
+		if code := runPlanWith([]string{"ls", "-la"}, detailed, &out, &err, deps); code != 0 || err.Len() != 0 || !strings.Contains(out.String(), "Get-ChildItem") {
 			t.Fatalf("%d %q %q", code, out.String(), err.String())
 		}
 	}
@@ -395,7 +395,7 @@ func TestPlanUnsupportedTargets(t *testing.T) {
 	if err := os.WriteFile(target, []byte("keep"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	for _, args := range [][]string{{"ls", "-la"}, {"grep", "pattern"}, {"cat"}, {"head", "-n", "0"}, {"tail", "-f", target}, {"find", "-type", "f"}, {"wc", "-c"}, {"which", "pwsh"}, {"rm", "-rf", target}} {
+	for _, args := range [][]string{{"grep", "pattern"}, {"cat"}, {"head", "-n", "0"}, {"tail", "-f", target}, {"find", "-type", "f"}, {"wc", "-c"}, {"which", "pwsh"}, {"rm", "-rf", target}} {
 		var out, err bytes.Buffer
 		code := run(append([]string{"plan", "--json"}, args...), &out, &err)
 		got := decodePlan(t, out.String())
