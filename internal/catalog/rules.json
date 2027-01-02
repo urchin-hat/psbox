@@ -8,7 +8,7 @@
       "min_operands": 0,
       "max_operands": -1,
       "flags": [{"name":"-a"}, {"name":"-l"}, {"name":"-h"}],
-      "caveats": ["Output is text, not FileInfo objects.", "Hidden file attributes differ between Windows and Unix."]
+      "caveats": ["Output is text, not FileInfo objects.", "GNU ls hides dot-prefixed names unless -a is specified; -a includes current and parent directory entries."]
     },
     {
       "name": "grep",

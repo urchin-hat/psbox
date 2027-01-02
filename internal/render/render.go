@@ -34,21 +34,17 @@ func Render(invocation parser.Invocation) (Translation, error) {
 }
 
 func renderLs(invocation parser.Invocation) (Translation, error) {
-	var force, detailed, human bool
+	var showAll, detailed, human bool
 	for _, option := range invocation.Options {
 		switch option.Name {
 		case "-a":
-			force = true
+			showAll = true
 		case "-l":
 			detailed = true
 		case "-h":
 			human = true
 		}
 	}
-	if human && !detailed {
-		return Translation{}, fmt.Errorf("ls: -h requires -l: %w", ErrUsage)
-	}
-
 	paths := invocation.Operands
 	if len(paths) == 0 {
 		paths = []string{"."}
@@ -57,17 +53,39 @@ func renderLs(invocation parser.Invocation) (Translation, error) {
 	source.WriteString("$paths = ")
 	source.WriteString(StringArray(paths))
 	source.WriteString("\nforeach ($path in $paths) {\n")
+	source.WriteString("    $colorOutput = -not [Console]::IsOutputRedirected -and $env:TERM -ne 'dumb' -and [string]::IsNullOrEmpty($env:NO_COLOR)\n")
+	source.WriteString("    function Format-PsboxName([object] $Entry) {\n")
+	source.WriteString("        if (-not $colorOutput) { return $Entry.Name }\n")
+	source.WriteString("        $color = if ($Entry.LinkType) { '36' } elseif ($Entry.PSIsContainer) { '34' } elseif ($Entry.Mode -match 'x' -or $Entry.Extension -in @('.exe', '.com', '.bat', '.cmd')) { '32' } else { '' }\n")
+	source.WriteString("        if (-not $color) { return $Entry.Name }\n")
+	source.WriteString("        return ('{0}[{1}m{2}{0}[0m' -f [char]27, $color, $Entry.Name)\n")
+	source.WriteString("    }\n")
+	source.WriteString("    $isDirectory = Microsoft.PowerShell.Management\\Test-Path -LiteralPath $path -PathType Container\n")
+	source.WriteString("    if ($isDirectory) {\n")
 	if len(paths) > 1 {
-		source.WriteString("    [Console]::Out.WriteLine($path + ':')\n")
+		source.WriteString("        [Console]::Out.WriteLine($path + ':')\n")
 	}
-	source.WriteString("    $items = Microsoft.PowerShell.Management\\Get-ChildItem -LiteralPath $path")
-	if force {
-		source.WriteString(" -Force")
+	source.WriteString("        $items = @(Microsoft.PowerShell.Management\\Get-ChildItem -LiteralPath $path -Force -ErrorAction Stop)\n")
+	if showAll {
+		source.WriteString("        $directory = Microsoft.PowerShell.Management\\Get-Item -LiteralPath $path -ErrorAction Stop\n")
+		source.WriteString("        $parent = if ($directory.Parent) { Microsoft.PowerShell.Management\\Get-Item -LiteralPath $directory.Parent.FullName -ErrorAction Stop } else { $directory }\n")
+		source.WriteString("        $dotItems = @(\n")
+		source.WriteString("            [pscustomobject]@{ Name = '.'; PSIsContainer = $true; Mode = $directory.Mode; LastWriteTime = $directory.LastWriteTime; Length = 0; LinkType = $directory.LinkType; Extension = '' }\n")
+		source.WriteString("            [pscustomobject]@{ Name = '..'; PSIsContainer = $true; Mode = $parent.Mode; LastWriteTime = $parent.LastWriteTime; Length = 0; LinkType = $parent.LinkType; Extension = '' }\n")
+		source.WriteString("        )\n")
+		source.WriteString("        $items = @($dotItems) + @($items)\n")
 	}
-	source.WriteString(" -ErrorAction Stop\n")
+	if !showAll {
+		source.WriteString("        $items = @($items | Where-Object { -not $_.Name.StartsWith('.') })\n")
+	}
+	source.WriteString("        $items = @($items | Microsoft.PowerShell.Utility\\Sort-Object -Property Name -CaseSensitive)\n")
+	source.WriteString("    } else {\n")
+	source.WriteString("        $items = @(Microsoft.PowerShell.Management\\Get-Item -LiteralPath $path -ErrorAction Stop)\n")
+	source.WriteString("    }\n")
 	source.WriteString("    foreach ($item in $items) {\n")
+	source.WriteString("        $displayName = Format-PsboxName $item\n")
 	if !detailed {
-		source.WriteString("        [Console]::Out.WriteLine($item.Name)\n")
+		source.WriteString("        [Console]::Out.WriteLine($displayName)\n")
 	} else if human {
 		source.WriteString("        function Format-PsboxHumanSize([object] $Entry) {\n")
 		source.WriteString("            if ($Entry.PSIsContainer) { return '-' }\n")
@@ -80,9 +98,9 @@ func renderLs(invocation parser.Invocation) (Translation, error) {
 		source.WriteString("            return ('{0:0.#}{1}' -f $size, $units[$unit])\n")
 		source.WriteString("        }\n")
 		source.WriteString("        $size = Format-PsboxHumanSize $item\n")
-		source.WriteString("        [Console]::Out.WriteLine(('{0,-20} {1,-19} {2,8} {3}' -f $item.Mode, $item.LastWriteTime.ToString('yyyy-MM-dd HH:mm'), $size, $item.Name))\n")
+		source.WriteString("        [Console]::Out.WriteLine(('{0,-20} {1,-19} {2,8} {3}' -f $item.Mode, $item.LastWriteTime.ToString('yyyy-MM-dd HH:mm'), $size, $displayName))\n")
 	} else {
-		source.WriteString("        [Console]::Out.WriteLine(('{0,-20} {1,-19} {2,12} {3}' -f $item.Mode, $item.LastWriteTime.ToString('yyyy-MM-dd HH:mm'), $item.Length, $item.Name))\n")
+		source.WriteString("        [Console]::Out.WriteLine(('{0,-20} {1,-19} {2,12} {3}' -f $item.Mode, $item.LastWriteTime.ToString('yyyy-MM-dd HH:mm'), $item.Length, $displayName))\n")
 	}
 	source.WriteString("    }\n")
 	source.WriteString("}\n")
