@@ -63,13 +63,14 @@ func TestLsRender(t *testing.T) {
 		wantHiddenFilter bool
 		wantL            bool
 		wantH            bool
+		wantColumnsCall  bool
 	}{
-		{"default", nil, true, false, false},
-		{"hidden", []string{"-a"}, false, false, false},
-		{"long", []string{"-l"}, true, true, false},
-		{"long hidden", []string{"-la"}, false, true, false},
-		{"human", []string{"-lh"}, true, true, true},
-		{"human without long", []string{"-h"}, true, false, false},
+		{"default", nil, true, false, false, true},
+		{"hidden", []string{"-a"}, false, false, false, true},
+		{"long", []string{"-l"}, true, true, false, false},
+		{"long hidden", []string{"-la"}, false, true, false, false},
+		{"human", []string{"-lh"}, true, true, true, false},
+		{"human without long", []string{"-h"}, true, false, false, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			invocation, err := parser.Parse(rules, "ls", tt.args)
@@ -94,6 +95,13 @@ func TestLsRender(t *testing.T) {
 				!strings.Contains(translation.Source, "Format-PsboxName") {
 				t.Fatalf("automatic color handling missing: %s", translation.Source)
 			}
+			if !strings.Contains(translation.Source, "$useColumns = -not [Console]::IsOutputRedirected") ||
+				!strings.Contains(translation.Source, "[Console]::WindowWidth") {
+				t.Fatalf("terminal layout detection missing: %s", translation.Source)
+			}
+			if strings.Contains(translation.Source, "Write-PsboxListing -Entries $items") != tt.wantColumnsCall {
+				t.Fatalf("column layout call mismatch: %s", translation.Source)
+			}
 			if strings.Contains(translation.Source, "LastWriteTime.ToString") != tt.wantL {
 				t.Fatalf("long mismatch: %s", translation.Source)
 			}
@@ -101,6 +109,62 @@ func TestLsRender(t *testing.T) {
 				t.Fatalf("human mismatch: %s", translation.Source)
 			}
 		})
+	}
+}
+
+func TestLsColumnLayoutPowerShellBehavior(t *testing.T) {
+	pwsh, err := exec.LookPath("pwsh")
+	if err != nil {
+		t.Skip("PowerShell 7.x unavailable; run with mise exec -- go test ./...")
+	}
+	rules, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation, err := parser.Parse(rules, "ls", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation.Operands = []string{t.TempDir()}
+	translation, err := Render(invocation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := translation.Source + `
+$layoutItems = @(
+    [pscustomobject]@{ Name = 'alpha'; LinkType = $null; PSIsContainer = $false; Mode = ''; Extension = '' }
+    [pscustomobject]@{ Name = 'b'; LinkType = $null; PSIsContainer = $false; Mode = ''; Extension = '' }
+    [pscustomobject]@{ Name = 'c'; LinkType = $null; PSIsContainer = $false; Mode = ''; Extension = '' }
+    [pscustomobject]@{ Name = 'd'; LinkType = $null; PSIsContainer = $false; Mode = ''; Extension = '' }
+    [pscustomobject]@{ Name = 'e'; LinkType = $null; PSIsContainer = $false; Mode = ''; Extension = '' }
+)
+[Console]::Out.WriteLine('__columns__')
+Write-PsboxListing -Entries $layoutItems -Columns $true -Width 8
+[Console]::Out.WriteLine('__single__')
+Write-PsboxListing -Entries $layoutItems -Columns $true -Width 7
+`
+	script := filepath.Join(t.TempDir(), "columns.ps1")
+	if err := os.WriteFile(script, []byte("$ErrorActionPreference = 'Stop'\n"+source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	output, err := exec.CommandContext(ctx, pwsh, "-NoLogo", "-NoProfile", "-NonInteractive", "-File", script).CombinedOutput()
+	if err != nil {
+		t.Fatalf("PowerShell: %v\n%s", err, output)
+	}
+	text := strings.ReplaceAll(string(output), "\r\n", "\n")
+	columnsAt := strings.Index(text, "__columns__\n")
+	singleAt := strings.Index(text, "__single__\n")
+	if columnsAt < 0 || singleAt < 0 || columnsAt >= singleAt {
+		t.Fatalf("layout markers missing or out of order: %q", text)
+	}
+	gotColumns := text[columnsAt+len("__columns__\n") : singleAt]
+	if gotColumns != "alpha  d\nb      e\nc\n" {
+		t.Fatalf("column layout mismatch: %q", gotColumns)
+	}
+	if gotSingle := text[singleAt+len("__single__\n"):]; gotSingle != "alpha\nb\nc\nd\ne\n" {
+		t.Fatalf("single-column layout mismatch: %q", gotSingle)
 	}
 }
 
