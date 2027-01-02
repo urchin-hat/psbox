@@ -2,7 +2,7 @@
 
 <img src="assets/psbox-icon.png" alt="psbox のマルチツール型 PowerShell アイコン" width="160">
 
-[![Version: 0.0.1](https://img.shields.io/badge/version-0.0.1-blue)](https://github.com/users/urchin-hat/packages/container/package/psbox)
+[![Version: 0.0.2](https://img.shields.io/badge/version-0.0.2-blue)](https://github.com/users/urchin-hat/packages/container/package/psbox)
 [![Deploy: published manually](https://img.shields.io/badge/deploy-published%20manually-brightgreen)](https://github.com/users/urchin-hat/packages/container/package/psbox)
 [![Go version](https://img.shields.io/github/go-mod/go-version/urchin-hat/psbox)](go.mod)
 [![PowerShell: 7.x](https://img.shields.io/badge/PowerShell-7.x-blue)](docs/design.md)
@@ -15,7 +15,7 @@ BusyBox-inspired CLI & PowerShell module that translates common Bash commands in
 
 PowerShell に不慣れなエンジニアが、`ls -la` などの Bash で慣れたコマンドをそのまま使えるようにする CLI と PowerShell モジュールです。
 
-`psbox version` は `psbox 0.0.1` を表示します。合意事項と検討中の内容は [設計書](docs/design.md) に記録しています。
+`psbox version` は `psbox 0.0.2` を表示します。合意事項と検討中の内容は [設計書](docs/design.md) に記録しています。
 
 ## CLI の使い方
 
@@ -124,7 +124,7 @@ mise run run -- version
 
 `mise.toml` を確認してから `mise trust` を実行します。Go・PowerShell・ORAS は固定バージョンで導入されます。プロファイルへの mise の有効化設定や、psbox の PATH への追加は、この確認には必要ありません。
 
-`mise run check` が成功し、最後の2コマンドがどちらも `psbox 0.0.1` を表示すれば、ローカルのビルドと実行を確認できます。途中でエラーが出た場合は、その段階を解消してから進めてください。Bash コマンド変換は未実装です。モジュールの確認は後述の `mise run test:module` を使用します。
+`mise run check` が成功し、最後の2コマンドがどちらも `psbox 0.0.2` を表示すれば、ローカルのビルドと実行を確認できます。途中でエラーが出た場合は、その段階を解消してから進めてください。Bash コマンド変換は未実装です。モジュールの確認は後述の `mise run test:module` を使用します。
 
 `mise run check` の Docker 起動スクリプトテストは模擬コマンドを使うため、Docker のインストール・起動は不要です。コンテナも試す場合だけ Docker Desktop を導入し、Linux containers モードで以下を実行してください。
 
@@ -203,9 +203,9 @@ Go を直接呼び出す場合も `mise exec -- go test ./...` のように実�
 mise run package
 ```
 
-`dist/0.0.1/` に OS・CPU 名を含む4つの実行ファイルと `SHA256SUMS` を作成します。バージョンの既定値は `cmd/psbox/main.go` の `0.0.1` です。手動の Go ビルドでは `-ldflags "-X main.version=..."` で上書きできますが、配布タスクはソースの既定値を使用します。
+`dist/0.0.2/` に OS・CPU 名を含む4つの実行ファイルと `SHA256SUMS` を作成します。バージョンの既定値は `cmd/psbox/main.go` の `0.0.2` です。手動の Go ビルドでは `-ldflags "-X main.version=..."` で上書きできますが、配布タスクはソースの既定値を使用します。
 
-GitHub Packages へは、Docker イメージではなくバイナリを含む OCI アーティファクトとして `ghcr.io/urchin-hat/psbox:0.0.1` に格納します。初回公開前に [GitHub の認証要件](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) に従って `write:packages` 権限のある personal access token (classic) でログインします。トークンはプロンプトに入力し、リポジトリには保存しないでください。
+GitHub Packages へは、Docker イメージではなくバイナリを含む OCI アーティファクトとして `ghcr.io/urchin-hat/psbox:0.0.2` に格納します。初回公開前に [GitHub の認証要件](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) に従って `write:packages` 権限のある personal access token (classic) でログインします。トークンはプロンプトに入力し、リポジトリには保存しないでください。
 
 ```sh
 mise exec -- oras login ghcr.io --username urchin-hat
@@ -219,15 +219,15 @@ mise run publish
 利用者は [ORAS](https://oras.land/docs/installation/) で取得できます。非公開パッケージの場合は、先に読み取り権限のある認証が必要です。
 
 ```sh
-oras pull ghcr.io/urchin-hat/psbox:0.0.1 --output ./psbox-download
+oras pull ghcr.io/urchin-hat/psbox:0.0.2 --output ./psbox-download
 ```
 
 Windows PowerShell 7.x（amd64）の例:
 
 ```powershell
 Get-Content ./psbox-download/SHA256SUMS
-Get-FileHash ./psbox-download/psbox_0.0.1_windows_amd64.exe -Algorithm SHA256
-./psbox-download/psbox_0.0.1_windows_amd64.exe version
+Get-FileHash ./psbox-download/psbox_0.0.2_windows_amd64.exe -Algorithm SHA256
+./psbox-download/psbox_0.0.2_windows_amd64.exe version
 ```
 
 Linux（amd64）の例:
@@ -235,8 +235,8 @@ Linux（amd64）の例:
 ```sh
 cd psbox-download
 sha256sum --check SHA256SUMS
-chmod +x psbox_0.0.1_linux_amd64
-./psbox_0.0.1_linux_amd64 version
+chmod +x psbox_0.0.2_linux_amd64
+./psbox_0.0.2_linux_amd64 version
 ```
 
 Windows ではハッシュが `SHA256SUMS` の対応行と一致することを確認してください。arm64 の環境ではファイル名の `amd64` を `arm64` に読み替えます。

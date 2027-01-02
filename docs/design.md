@@ -63,7 +63,7 @@ PowerShell に不慣れなエンジニアが、普段から `ls -la` などの B
 
 ### 開発・公開
 
-- CLI は `help` と `version` を提供し、バージョンは `0.0.1` とする。引数なし・--help・-h はヘルプを標準出力へ表示して終了コード 0 とし、引数の誤りは 2、出力失敗は 1 とする。`psbox version` の出力は `psbox 0.0.1` を維持する。
+- CLI は `help` と `version` を提供し、バージョンは `0.0.2` とする。引数なし・--help・-h はヘルプを標準出力へ表示して終了コード 0 とし、引数の誤りは 2、出力失敗は 1 とする。`psbox version` の出力は `psbox 0.0.2` を維持する。
 - 配布バイナリは Windows/Linux の amd64・arm64 を対象とする。macOS はローカル開発環境として使い、バイナリ配布には含めない。
 - GitHub Packages (GHCR) に ORAS でバイナリと SHA256SUMS を含む OCI アーティファクトを手動公開する。Docker イメージの配布とは分け、自動公開パイプラインはまだ作成しない。
 - `mise run package` で配布物を作成し、認証後に `mise run publish` で検証・作成・公開する。公開先は `ghcr.io/urchin-hat/psbox:<version>` とする。
@@ -145,3 +145,7 @@ macOS + PowerShell 7.7.1 で文字列の往復と CLI へのネイティブ引�
 既存グローバルエイリアスを保存し、読込失敗時と解除時には psbox 所有の定義だけ復元する。ReadOnly/Constant は変更せず拒否する。復元情報がない psbox 定義も拒否する。強制再読込では旧モジュールの解除で復元してから新しい状態を保存する。
 
 mise run test:module でネイティブのテスト用 CLI を一時領域にビルドし、実行境界・JSON 拒否・パイプライン・説明・エイリアス復元を検証する。mise run check に含める。macOS + PowerShell 7.7.1 で確認済み。Windows 実機は #46、Linux コンテナは未検証。各コマンドの変換は引き続き #12〜#20 の範囲。
+
+## v0.0.2 の手動配布
+
+Windows 実機検証 #46 の前に v0.0.2 を公開する。バージョン更新を含む main のコミットにタグを付け、同じコミットから4バイナリをビルドする。モジュールは追加の psbox_0.0.2_module.zip（module/psbox/ 配下の psd1・psm1）として添付する。既存インストーラーは exe のみを配置するため、モジュール ZIP は bin 配下へ展開して明示的に Import-Module する。プロファイルは変更しない。Windows 検証と各コマンドの変換は未完了として公開する。自動公開パイプラインは追加しない。
