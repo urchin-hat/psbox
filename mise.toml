@@ -1,7 +1,6 @@
 [tools]
 go = "1.27.5"
 "aqua:PowerShell/PowerShell" = "7.7.1"
-"aqua:oras-project/oras" = "1.5.0"
 
 [tasks.doctor]
 description = "Show development tool versions"
@@ -30,11 +29,6 @@ run = "go run ./cmd/psbox"
 [tasks.package]
 description = "Build Windows/Linux binaries and SHA256SUMS"
 run = "pwsh -NoLogo -NoProfile -File scripts/package.ps1"
-
-[tasks.publish]
-description = "Manually publish binary artifacts to GitHub Packages"
-depends = ["check", "package"]
-run = "pwsh -NoLogo -NoProfile -File scripts/publish.ps1"
 
 [tasks.docker]
 description = "Build the development image and start PowerShell (or pass -Command)"
