@@ -100,7 +100,7 @@ function Restore-PsboxAliases {
     foreach ($name in $script:SavedAliases.Keys) {
         $current = Get-Alias -Name $name -Scope Global -ErrorAction SilentlyContinue
         $owned = "psbox\Invoke-Psbox$($script:Commands[$name])"
-        if ($null -eq $current -or $current.Definition -cne $owned) { continue }
+        if ($null -ne $current -and $current.Definition -cne $owned) { continue }
         $saved = $script:SavedAliases[$name]
         if ($null -eq $saved) { Remove-Alias -Name $name -Scope Global -Force -ErrorAction Stop }
         else { Set-Alias -Name $name -Value $saved.Definition -Option $saved.Options -Description $saved.Description -Scope Global -Force -ErrorAction Stop }
@@ -117,5 +117,17 @@ try {
         Set-Alias -Name $name -Value "psbox\Invoke-Psbox$($script:Commands[$name])" -Scope Global -ErrorAction Stop
     }
 } catch { Restore-PsboxAliases; throw }
-$ExecutionContext.SessionState.Module.OnRemove = { Restore-PsboxAliases }
+$ExecutionContext.SessionState.Module.OnRemove = {
+    foreach ($name in $script:SavedAliases.Keys) {
+        $current = Get-Alias -Name $name -Scope Global -ErrorAction SilentlyContinue
+        $owned = "psbox\Invoke-Psbox$($script:Commands[$name])"
+        if ($null -ne $current -and $current.Definition -cne $owned) { continue }
+        $saved = $script:SavedAliases[$name]
+        if ($null -eq $saved) {
+            Remove-Alias -Name $name -Scope Global -Force -ErrorAction SilentlyContinue
+        } else {
+            Set-Alias -Name $name -Value $saved.Definition -Option $saved.Options -Description $saved.Description -Scope Global -Force -ErrorAction Stop
+        }
+    }
+}
 Export-ModuleMember -Function ($script:Commands.Values | ForEach-Object { "Invoke-Psbox$_" })
