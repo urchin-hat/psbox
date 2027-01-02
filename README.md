@@ -2,8 +2,8 @@
 
 <img src="assets/psbox-icon.png" alt="psbox のマルチツール型 PowerShell アイコン" width="160">
 
-[![Version: 0.0.2](https://img.shields.io/badge/version-0.0.2-blue)](https://github.com/users/urchin-hat/packages/container/package/psbox)
-[![Deploy: published manually](https://img.shields.io/badge/deploy-published%20manually-brightgreen)](https://github.com/users/urchin-hat/packages/container/package/psbox)
+[![Version: 0.0.2](https://img.shields.io/badge/version-0.0.2-blue)](https://github.com/urchin-hat/psbox/releases/latest)
+[![Deploy: published manually](https://img.shields.io/badge/deploy-published%20manually-brightgreen)](https://github.com/urchin-hat/psbox/releases/latest)
 [![Go version](https://img.shields.io/github/go-mod/go-version/urchin-hat/psbox)](go.mod)
 [![PowerShell: 7.x](https://img.shields.io/badge/PowerShell-7.x-blue)](docs/design.md)
 [![License: MIT](https://img.shields.io/github/license/urchin-hat/psbox)](LICENSE)
@@ -73,7 +73,6 @@ psbox config set allow-destructive false
 | JSON / `go:embed` | コマンドの変換ルールと注意事項を CLI に埋め込み |
 | PowerShell 7.x (`pwsh`) | 日常利用するコマンドの shim と実行環境。モジュールは `.psm1` / `.psd1` で構成 |
 | Go 標準のテスト | 引数解析、引用符・エスケープ、安全ガードなどの振る舞いを検証 |
-| ORAS | Windows/Linux バイナリを GitHub Packages (GHCR) の OCI アーティファクトとして手動公開・取得 |
 
 対象は安定版 PowerShell 7.6 以上・8.0 未満です。Windows PowerShell 5.1 はサポートしません。開発環境は Go 1.27.5 と PowerShell 7.7.1 に固定しています。CLI・設定・導入・パイプラインの実装基準は [MVP 実行契約](docs/mvp-contract.md) を参照してください。
 
@@ -122,7 +121,7 @@ mise run run -- version
 .\bin\psbox.exe version
 ```
 
-`mise.toml` を確認してから `mise trust` を実行します。Go・PowerShell・ORAS は固定バージョンで導入されます。プロファイルへの mise の有効化設定や、psbox の PATH への追加は、この確認には必要ありません。
+`mise.toml` を確認してから `mise trust` を実行します。Go・PowerShell は固定バージョンで導入されます。プロファイルへの mise の有効化設定や、psbox の PATH への追加は、この確認には必要ありません。
 
 `mise run check` が成功し、最後の2コマンドがどちらも `psbox 0.0.2` を表示すれば、ローカルのビルドと実行を確認できます。途中でエラーが出た場合は、その段階を解消してから進めてください。Bash コマンド変換は未実装です。モジュールの確認は後述の `mise run test:module` を使用します。
 
@@ -135,7 +134,7 @@ mise run docker -- -Command 'psbox version'
 Windows で困ったとき:
 
 - `git`・`mise`・`pwsh` が見つからない場合はターミナル全体を開き直し、`Get-Command git, mise, pwsh` で PATH を確認します。
-- `go`・`oras` を直接呼べない場合でも、`mise exec -- go version`・`mise exec -- oras version` で使用できます。`mise run doctor` は mise が選択した開発用ツールを表示します。
+- `go` を直接呼べない場合でも、`mise exec -- go version` で使用できます。`mise run doctor` は mise が選択した開発用ツールを表示します。
 - `.ps1` の実行ポリシーで拒否された場合は `Get-ExecutionPolicy -List` で確認します。ローカルスクリプトの実行を許可する場合は、現在のセッションだけに `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` を適用してから再実行できます。組織の管理ポリシーが設定されている場合はそちらが優先されます。
 - 空白・日本語を含むパスでも確認する場合は、保存先を変更したチェックアウトで同じ手順を実行してください。パスを引数に直接書くときは引用符で囲みます。
 
@@ -186,7 +185,6 @@ PowerShell 7.6 以上を対象とし、Windows PowerShell 5.1 はサポートし
 | `mise run run -- version` | ソースから `psbox version` を実行 |
 | `mise run check` | テスト・静的検査・コンパイルを実行 |
 | `mise run package` | Windows/Linux の amd64・arm64 バイナリと SHA256SUMS を作成 |
-| `mise run publish` | 検証・配布物作成後、GitHub Packages に手動公開 |
 | `mise run docker` | 開発用イメージをビルドし、PowerShell の対話セッションを起動 |
 | `mise run test:docker` | Docker を起動せず、起動スクリプトの引数・エラー処理をテスト |
 | `mise run test:installer` | ユーザー PATH 永続化を模擬してインストーラー・アンインストーラーをテスト |
@@ -205,21 +203,24 @@ mise run package
 
 `dist/0.0.2/` に OS・CPU 名を含む4つの実行ファイルと `SHA256SUMS` を作成します。バージョンの既定値は `cmd/psbox/main.go` の `0.0.2` です。手動の Go ビルドでは `-ldflags "-X main.version=..."` で上書きできますが、配布タスクはソースの既定値を使用します。
 
-GitHub Packages へは、Docker イメージではなくバイナリを含む OCI アーティファクトとして `ghcr.io/urchin-hat/psbox:0.0.2` に格納します。初回公開前に [GitHub の認証要件](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) に従って `write:packages` 権限のある personal access token (classic) でログインします。トークンはプロンプトに入力し、リポジトリには保存しないでください。
+配布先は [GitHub Releases](https://github.com/urchin-hat/psbox/releases) です。CLI のバージョン・公開タグ・ビルド元コミットを揃え、検証したコミットにタグを付けて手動公開します。既存タグの付け替えや同一バージョンのアセット上書きは行いません。自動公開パイプラインはまだ用意していません。
+
+バイナリとチェックサムの公開例（`v0.0.2` は公開済みなので、次回は新しいバージョンへ読み替えます）:
 
 ```sh
-mise exec -- oras login ghcr.io --username urchin-hat
-mise run publish
+gh release create v0.0.2 --verify-tag --draft --title "psbox 0.0.2" --notes-file release-notes.md
+gh release upload v0.0.2 dist/0.0.2/*
+gh release edit v0.0.2 --draft=false --latest
 ```
 
-`publish` は4種類のバイナリを作成し、チェックサムを確認してから手動公開します。自動公開パイプラインは用意していません。初回公開時には GitHub Packages 側の公開範囲も確認してください。
+公開前に配布物・チェックサム・リリースノートを確認します。v0.0.2 のモジュール ZIP は追加の手動配布物です。配置方法はリリースノートを参照してください。
 
-冒頭のバージョン・配布状況のバッジは手動更新です。配布状況は公開済みであることを示し、CI/CD の実行結果やパッケージの公開範囲を示すものではありません。新しいバージョンを公開した際に合わせて更新します。
+冒頭のバージョン・配布状況のバッジは手動更新です。CI/CD の実行結果を示すものではありません。
 
-利用者は [ORAS](https://oras.land/docs/installation/) で取得できます。非公開パッケージの場合は、先に読み取り権限のある認証が必要です。
+利用者はリリースページまたは GitHub CLI で取得できます。
 
 ```sh
-oras pull ghcr.io/urchin-hat/psbox:0.0.2 --output ./psbox-download
+gh release download v0.0.2 --repo urchin-hat/psbox --dir ./psbox-download
 ```
 
 Windows PowerShell 7.x（amd64）の例:
