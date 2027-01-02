@@ -60,7 +60,7 @@ func TestRootHelp(t *testing.T) {
 				t.Fatalf("%q: help is missing %q", args, want)
 			}
 		}
-		for _, command := range []string{"plan", "explain", "init", "doctor", "config", "ls", "rm"} {
+		for _, command := range []string{"plan", "explain", "init", "doctor", "ls", "rm"} {
 			if strings.Contains(text, "\n  "+command+" ") {
 				t.Fatalf("help advertises unimplemented command %s", command)
 			}
