@@ -58,19 +58,18 @@ func TestLsRender(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tt := range []struct {
-		name      string
-		args      []string
-		wantForce bool
-		wantL     bool
-		wantH     bool
-		usage     bool
+		name             string
+		args             []string
+		wantHiddenFilter bool
+		wantL            bool
+		wantH            bool
 	}{
-		{"default", nil, false, false, false, false},
-		{"hidden", []string{"-a"}, true, false, false, false},
-		{"long", []string{"-l"}, false, true, false, false},
-		{"long hidden", []string{"-la"}, true, true, false, false},
-		{"human", []string{"-lh"}, false, true, true, false},
-		{"human requires long", []string{"-h"}, false, false, true, true},
+		{"default", nil, true, false, false},
+		{"hidden", []string{"-a"}, false, false, false},
+		{"long", []string{"-l"}, true, true, false},
+		{"long hidden", []string{"-la"}, false, true, false},
+		{"human", []string{"-lh"}, true, true, true},
+		{"human without long", []string{"-h"}, true, false, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			invocation, err := parser.Parse(rules, "ls", tt.args)
@@ -78,22 +77,24 @@ func TestLsRender(t *testing.T) {
 				t.Fatal(err)
 			}
 			translation, err := Render(invocation)
-			if tt.usage {
-				if !errors.Is(err, ErrUsage) {
-					t.Fatalf("got %v, want ErrUsage", err)
-				}
-				return
-			}
 			if err != nil {
 				t.Fatal(err)
 			}
 			if translation.InputMode != "none" {
 				t.Fatalf("input mode: %q", translation.InputMode)
 			}
-			if strings.Contains(translation.Source, " -Force") != tt.wantForce {
-				t.Fatalf("Force mismatch: %s", translation.Source)
+			if !strings.Contains(translation.Source, " -Force -ErrorAction Stop") {
+				t.Fatalf("Force missing: %s", translation.Source)
 			}
-			if strings.Contains(translation.Source, "LastWriteTime") != tt.wantL {
+			if strings.Contains(translation.Source, "StartsWith('.')") != tt.wantHiddenFilter {
+				t.Fatalf("hidden filter mismatch: %s", translation.Source)
+			}
+			if !strings.Contains(translation.Source, "Console]::IsOutputRedirected") ||
+				!strings.Contains(translation.Source, "NO_COLOR") ||
+				!strings.Contains(translation.Source, "Format-PsboxName") {
+				t.Fatalf("automatic color handling missing: %s", translation.Source)
+			}
+			if strings.Contains(translation.Source, "LastWriteTime.ToString") != tt.wantL {
 				t.Fatalf("long mismatch: %s", translation.Source)
 			}
 			if strings.Contains(translation.Source, "Format-PsboxHumanSize") != tt.wantH {
@@ -115,12 +116,18 @@ func TestLsPowerShellBehavior(t *testing.T) {
 	dir := t.TempDir()
 	visible := filepath.Join(dir, "visible.txt")
 	hidden := filepath.Join(dir, ".hidden")
+	hiddenAttribute := filepath.Join(dir, "hidden-attribute.txt")
 	subdir := filepath.Join(dir, "日本語 folder")
-	if err := os.WriteFile(visible, []byte("0123456789"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(hidden, []byte("hidden"), 0600); err != nil {
-		t.Fatal(err)
+	for name, contents := range map[string]string{
+		"visible.txt":          "0123456789",
+		".hidden":              "hidden",
+		"hidden-attribute.txt": "hidden attribute",
+		"z-sort.txt":           "z",
+		"a-sort.txt":           "a",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(contents), 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := os.Mkdir(subdir, 0700); err != nil {
 		t.Fatal(err)
@@ -128,7 +135,7 @@ func TestLsPowerShellBehavior(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		command := "(Get-Item -LiteralPath " + Literal(hidden) + ").Attributes = (Get-Item -LiteralPath " + Literal(hidden) + ").Attributes -bor [IO.FileAttributes]::Hidden"
+		command := "$paths = @(" + Literal(hidden) + ", " + Literal(hiddenAttribute) + "); foreach ($path in $paths) { $item = Get-Item -LiteralPath $path; $item.Attributes = $item.Attributes -bor [IO.FileAttributes]::Hidden }"
 		output, err := exec.CommandContext(ctx, pwsh, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command).CombinedOutput()
 		if err != nil {
 			t.Fatalf("set hidden attribute: %v\n%s", err, output)
@@ -161,15 +168,25 @@ func TestLsPowerShellBehavior(t *testing.T) {
 	}
 
 	defaultOutput := runLs(nil, []string{dir})
-	if !strings.Contains(defaultOutput, "visible.txt") || !strings.Contains(defaultOutput, "日本語 folder") {
+	if strings.Contains(defaultOutput, "\x1b[") {
+		t.Fatalf("redirected output contains ANSI colors: %q", defaultOutput)
+	}
+	if !strings.Contains(defaultOutput, "visible.txt") || !strings.Contains(defaultOutput, "hidden-attribute.txt") || !strings.Contains(defaultOutput, "日本語 folder") {
 		t.Fatalf("default output missing entries: %q", defaultOutput)
 	}
 	if strings.Contains(defaultOutput, ".hidden") {
 		t.Fatalf("default output included hidden entry: %q", defaultOutput)
 	}
+	aIndex := strings.Index(defaultOutput, "a-sort.txt")
+	zIndex := strings.Index(defaultOutput, "z-sort.txt")
+	if aIndex < 0 || zIndex < 0 || aIndex > zIndex {
+		t.Fatalf("directory entries were not sorted by name: %q", defaultOutput)
+	}
 	allOutput := runLs([]string{"-a"}, []string{dir})
-	if !strings.Contains(allOutput, ".hidden") {
-		t.Fatalf("-a output missing hidden entry: %q", allOutput)
+	allOutput = strings.ReplaceAll(allOutput, "\r\n", "\n")
+	if !strings.Contains(allOutput, ".\n") || !strings.Contains(allOutput, "..\n") ||
+		!strings.Contains(allOutput, ".hidden") || !strings.Contains(allOutput, "hidden-attribute.txt") {
+		t.Fatalf("-a output missing hidden entries: %q", allOutput)
 	}
 	longOutput := runLs([]string{"-l"}, []string{dir})
 	if !strings.Contains(longOutput, "visible.txt") || !strings.Contains(longOutput, "10") {
@@ -179,6 +196,11 @@ func TestLsPowerShellBehavior(t *testing.T) {
 	if !strings.Contains(humanOutput, "10B") {
 		t.Fatalf("-lh output missing human-readable size: %q", humanOutput)
 	}
+	longAllOutput := runLs([]string{"-la"}, []string{dir})
+	longAllOutput = strings.ReplaceAll(longAllOutput, "\r\n", "\n")
+	if !strings.Contains(longAllOutput, " .\n") || !strings.Contains(longAllOutput, " ..\n") {
+		t.Fatalf("-la output missing dot entries: %q", longAllOutput)
+	}
 	emptyOutput := runLs(nil, []string{subdir})
 	if strings.TrimSpace(emptyOutput) != "" {
 		t.Fatalf("empty directory output: %q", emptyOutput)
@@ -186,6 +208,14 @@ func TestLsPowerShellBehavior(t *testing.T) {
 	multipleOutput := runLs(nil, []string{dir, subdir})
 	if !strings.Contains(multipleOutput, dir+":") || !strings.Contains(multipleOutput, subdir+":") {
 		t.Fatalf("multiple path output: %q", multipleOutput)
+	}
+	fileOutput := runLs(nil, []string{visible})
+	if strings.TrimSpace(fileOutput) != "visible.txt" {
+		t.Fatalf("file operand should list itself without a heading: %q", fileOutput)
+	}
+	mixedOutput := runLs(nil, []string{visible, dir})
+	if !strings.Contains(mixedOutput, "visible.txt") || !strings.Contains(mixedOutput, dir+":") || strings.Contains(mixedOutput, visible+":") {
+		t.Fatalf("mixed file and directory operands were not formatted correctly: %q", mixedOutput)
 	}
 }
 

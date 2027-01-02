@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"io"
 
 	"github.com/urchin-hat/psbox/internal/catalog"
@@ -35,11 +34,6 @@ func runLsWith(args []string, stdout, stderr io.Writer, deps planDependencies, e
 		result.RequiresOptIn || result.Explain == nil {
 		result.fail("internal", errors.New("invalid execution plan"))
 		return writePlan(result, false, false, stdout, stderr)
-	}
-	if *result.Explain {
-		if _, err := fmt.Fprintf(stderr, "# -> %s\n", *result.PowerShell); err != nil {
-			return 1
-		}
 	}
 	return execute(*result.PowerShell, stdout, stderr)
 }

@@ -106,7 +106,6 @@ func TestInvalidHelp(t *testing.T) {
 		{"help", "version", "extra"}, {"help", "--help", "extra"},
 		{"--help", "version"}, {"-h", "extra"}, {"--unknown"},
 		{"version", "extra", "--help"}, {"version", "help"},
-		{"ls", "-h"}, {"plan", "ls", "-h"},
 	} {
 		var stdout, stderr bytes.Buffer
 		code := run(args, &stdout, &stderr)

@@ -83,6 +83,7 @@ ls supports -a, -l, -la, and -lh. Other command conversions remain unimplemented
 const lsHelp = `Usage: psbox ls [options] [path...]
 
 List directory contents using stable PowerShell 7.6 or later, but below 8.0.
--a includes hidden entries; -l shows details; -h with -l uses human-readable sizes.
+-a includes dotfiles, . and ..; -l shows details; -h with -l uses human-readable sizes.
+Colors are enabled automatically for terminal output. GNU ls options beyond -a, -l, and -h are unsupported.
 Use --help or 'psbox help ls' for this help.
 `
