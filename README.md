@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/github/license/urchin-hat/psbox)](LICENSE)
 
 > [!IMPORTANT]
-> **開発中です。** 現時点で利用できる CLI は `help` と `version` です。Bash コマンドの変換と PowerShell モジュールはまだ利用できません。
+> **開発中です。** 現時点で利用できる CLI は `help`・`version`・`config` です。Bash コマンドの変換と PowerShell モジュールはまだ利用できません。
 
 BusyBox-inspired CLI & PowerShell module that translates common Bash commands into PowerShell cmdlets—with explainable output and safety guards.
 
@@ -32,6 +32,21 @@ psbox version
 ```
 
 ソースからは `mise run run -- help` で試せます。ヘルプには実装済みのコマンドだけを掲載し、カタログ登録済みでも未実装の変換コマンドは利用できません。
+
+## ユーザー設定
+
+```sh
+psbox config list
+psbox config set explain false
+psbox config set allow-destructive true
+psbox config set allow-destructive false
+```
+
+`config list` は保存先と、有効値・取得元（`default`、`file`、環境変数名）を表示します。既定値は説明表示あり・破壊操作の許可なしです。設定の優先順位は環境変数 → 保存設定 → 既定値です。`PSBOX_EXPLAIN` と `PSBOX_ALLOW_DESTRUCTIVE` は `0` / `1` のみ受け付け、空文字は指定なしとして扱います。例えば `PSBOX_ALLOW_DESTRUCTIVE=0` は保存された許可を一時的に無効にします。
+
+保存先は `os.UserConfigDir()` 配下の `psbox/config.json` です。通常、Windows は `%AppData%`、macOS は `~/Library/Application Support`、Linux は `$XDG_CONFIG_HOME`（未設定なら `~/.config`）の配下です。`config set` は環境変数による上書き中でも保存値を変更できます。設定の破損・不正な値・読み書きの失敗は終了コード 1、不正な引数は 2 とし、破損ファイルを初期化しません。
+
+現時点では設定の保存・表示まで実装済みです。説明表示と削除ガードへの適用は、後続の plan・shim 実装で行います。
 
 ## 技術スタック
 
@@ -159,7 +174,7 @@ PowerShell 7.6 以上を対象とし、Windows PowerShell 5.1 はサポートし
 | `mise run test:docker` | Docker を起動せず、起動スクリプトの引数・エラー処理をテスト |
 | `mise run test:installer` | ユーザー PATH 永続化を模擬してインストーラー・アンインストーラーをテスト |
 
-Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `help` と `version` に対応し、未知のコマンド・ヘルプ対象・余分な引数は標準エラーに診断を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
+Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `help`・`version`・`config` に対応し、未知のコマンド・ヘルプ対象・余分な引数は標準エラーに診断を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。PowerShell の動作テストはモジュールの実装時に追加します。
 
 `test:installer` は実際のユーザー PATH を変更せず、メモリ上の値で追加・重複防止・削除を検証します。パス解決・配布アセット選択も各 OS で実行します。Windows では一時ディレクトリ内のアンインストールを確認し、macOS/Linux ではその統合確認をスキップして非対応 OS の拒否を検証します。成功しても Windows のユーザー PATH 永続化そのものを実機確認したことにはなりません。
 
@@ -258,7 +273,7 @@ CI は未実装です。Linux コンテナでの成功だけで Windows 対応�
 - `ls -la` のような結合短縮フラグを解釈し、PowerShell の cmdlet に変換。
 - 変換先を `# -> <cmdlet>` として表示。説明はパイプライン出力に混ぜず、設定で無効化可能。
 - 再帰・強制削除は既定でブロック。利用者が明示的に解禁でき、後から `psbox` コマンドで設定変更可能。
-- `plan`、`explain`、`doctor`、`init` と設定管理用の `config` を提供予定。
+- `plan`、`explain`、`doctor`、`init` を提供予定。
 
 ## Bash との違い
 
