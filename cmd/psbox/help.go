@@ -8,6 +8,7 @@ Usage:
 
 Commands:
   help [command]  Show help for psbox or a command
+  ls              List directory contents
   plan            Preview a PowerShell translation (text or JSON)
   explain         Explain a translation and its supported options
   config          Manage user settings
@@ -34,6 +35,8 @@ Print the psbox version.
 
 func helpFor(command string) (string, bool) {
 	switch command {
+	case "ls":
+		return lsHelp, true
 	case "help":
 		return helpHelp, true
 	case "plan":
@@ -75,4 +78,11 @@ const explainHelp = `Usage: psbox explain [--] <command> [args...]
 Explain the same plan, supported options, caveats, and guard decisions.
 Never execute the target command. PSBOX_EXPLAIN=0 does not hide this output.
 ls supports -a, -l, -la, and -lh. Other command conversions remain unimplemented.
+`
+
+const lsHelp = `Usage: psbox ls [options] [path...]
+
+List directory contents using stable PowerShell 7.6 or later, but below 8.0.
+-a includes hidden entries; -l shows details; -h with -l uses human-readable sizes.
+Use --help or 'psbox help ls' for this help.
 `

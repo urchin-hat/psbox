@@ -16,7 +16,7 @@ func TestRun(t *testing.T) {
 		err  string
 	}{
 		{"version", []string{"version"}, 0, "psbox 0.0.3\n", ""},
-		{"unknown command", []string{"ls"}, 2, "", "psbox: unknown command \"ls\"\nRun 'psbox help' for usage.\n"},
+		{"unknown command", []string{"unknown"}, 2, "", "psbox: unknown command \"unknown\"\nRun 'psbox help' for usage.\n"},
 		{"extra argument", []string{"version", "extra"}, 2, "", "usage: psbox version\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -36,7 +36,7 @@ func (failingWriter) Write([]byte) (int, error) {
 }
 
 func TestOutputFailure(t *testing.T) {
-	for _, args := range [][]string{{"version"}, nil, {"help"}, {"help", "version"}, {"version", "--help"}} {
+	for _, args := range [][]string{{"version"}, nil, {"help"}, {"help", "version"}, {"version", "--help"}, {"ls", "--help"}} {
 		var stderr bytes.Buffer
 		if code := run(args, failingWriter{}, &stderr); code != 1 {
 			t.Fatalf("%q: exit code = %d, want 1", args, code)
@@ -55,7 +55,7 @@ func TestRootHelp(t *testing.T) {
 			t.Fatalf("%q: code %d, stderr %q", args, code, stderr.String())
 		}
 		text := stdout.String()
-		for _, want := range []string{"Usage:", "help [command]", "version", "not implemented yet"} {
+		for _, want := range []string{"Usage:", "help [command]", "ls", "version", "not implemented yet"} {
 			if !strings.Contains(text, want) {
 				t.Fatalf("%q: help is missing %q", args, want)
 			}
@@ -78,6 +78,8 @@ func TestCommandHelp(t *testing.T) {
 		args  []string
 		usage string
 	}{
+		{[]string{"help", "ls"}, "Usage: psbox ls [options] [path...]"},
+		{[]string{"ls", "--help"}, "Usage: psbox ls [options] [path...]"},
 		{[]string{"help", "plan"}, "Usage: psbox plan [--json] [--] <command> [args...]"},
 		{[]string{"plan", "-h"}, "Usage: psbox plan [--json] [--] <command> [args...]"},
 		{[]string{"help", "explain"}, "Usage: psbox explain [--] <command> [args...]"},
@@ -100,7 +102,7 @@ func TestCommandHelp(t *testing.T) {
 func TestInvalidHelp(t *testing.T) {
 	isolateUserConfig(t)
 	for _, args := range [][]string{
-		{"help", "unknown"}, {"help", ""}, {"help", "ls"},
+		{"help", "unknown"}, {"help", ""},
 		{"help", "version", "extra"}, {"help", "--help", "extra"},
 		{"--help", "version"}, {"-h", "extra"}, {"--unknown"},
 		{"version", "extra", "--help"}, {"version", "help"},
