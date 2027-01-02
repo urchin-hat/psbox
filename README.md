@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/github/license/urchin-hat/psbox)](LICENSE)
 
 > [!IMPORTANT]
-> **開発中です。** 現時点で利用できる CLI は `help`・`version`・`config`・`plan`・`explain` です。Bash コマンドの変換と PowerShell モジュールはまだ利用できません。
+> **開発中です。** 現時点で利用できる CLI は `help`・`version`・`config`・`plan`・`explain` です。Bash コマンドの変換は未実装です。PowerShell モジュールの共通基盤は開発用に読込できます。
 
 BusyBox-inspired CLI & PowerShell module that translates common Bash commands into PowerShell cmdlets—with explainable output and safety guards.
 
@@ -63,7 +63,7 @@ psbox config set allow-destructive false
 
 保存先は `os.UserConfigDir()` 配下の `psbox/config.json` です。通常、Windows は `%AppData%`、macOS は `~/Library/Application Support`、Linux は `$XDG_CONFIG_HOME`（未設定なら `~/.config`）の配下です。`config set` は環境変数による上書き中でも保存値を変更できます。設定の破損・不正な値・読み書きの失敗は終了コード 1、不正な引数は 2 とし、破損ファイルを初期化しません。
 
-現時点では設定の保存・表示まで実装済みです。plan の基盤は設定を読み込みますが、実際の説明表示と削除ガード付き実行は、後続のコマンド変換・shim 実装で利用できるようになります。
+現時点では設定の保存・表示まで実装済みです。plan の基盤は設定を読み込みますが、実際の説明表示と削除ガード付き実行は、後続のコマンド変換実装で利用できるようになります。
 
 ## 技術スタック
 
@@ -124,7 +124,7 @@ mise run run -- version
 
 `mise.toml` を確認してから `mise trust` を実行します。Go・PowerShell・ORAS は固定バージョンで導入されます。プロファイルへの mise の有効化設定や、psbox の PATH への追加は、この確認には必要ありません。
 
-`mise run check` が成功し、最後の2コマンドがどちらも `psbox 0.0.1` を表示すれば、ローカルのビルドと実行を確認できます。途中でエラーが出た場合は、その段階を解消してから進めてください。現時点では Bash コマンド変換・PowerShell モジュールはまだ確認対象ではありません。
+`mise run check` が成功し、最後の2コマンドがどちらも `psbox 0.0.1` を表示すれば、ローカルのビルドと実行を確認できます。途中でエラーが出た場合は、その段階を解消してから進めてください。Bash コマンド変換は未実装です。モジュールの確認は後述の `mise run test:module` を使用します。
 
 `mise run check` の Docker 起動スクリプトテストは模擬コマンドを使うため、Docker のインストール・起動は不要です。コンテナも試す場合だけ Docker Desktop を導入し、Linux containers モードで以下を実行してください。
 
@@ -191,7 +191,7 @@ PowerShell 7.6 以上を対象とし、Windows PowerShell 5.1 はサポートし
 | `mise run test:docker` | Docker を起動せず、起動スクリプトの引数・エラー処理をテスト |
 | `mise run test:installer` | ユーザー PATH 永続化を模擬してインストーラー・アンインストーラーをテスト |
 
-Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `help`・`version`・`config`・`plan`・`explain` に対応し、未知のコマンド・ヘルプ対象・余分な引数は標準エラーに診断を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。Go テスト内で PowerShell の文字列リテラルとネイティブ引数転送を検証します。`pwsh` がない環境では該当テストをスキップするため、固定ツールが揃う `mise run check` を推奨します。モジュールの統合テストはモジュール実装時に追加します。
+Go を直接呼び出す場合も `mise exec -- go test ./...` のように実行できます。CLI は `help`・`version`・`config`・`plan`・`explain` に対応し、未知のコマンド・ヘルプ対象・余分な引数は標準エラーに診断を表示して終了コード 2 を返します。`doctor` は開発用タスクであり、実装予定の `psbox doctor` とは別です。Go テスト内で PowerShell の文字列リテラルとネイティブ引数転送を検証します。`pwsh` がない環境では該当テストをスキップするため、固定ツールが揃う `mise run check` を推奨します。モジュールの実行境界は `mise run test:module` で検証します。
 
 `test:installer` は実際のユーザー PATH を変更せず、メモリ上の値で追加・重複防止・削除を検証します。パス解決・配布アセット選択も各 OS で実行します。Windows では一時ディレクトリ内のアンインストールを確認し、macOS/Linux ではその統合確認をスキップして非対応 OS の拒否を検証します。成功しても Windows のユーザー PATH 永続化そのものを実機確認したことにはなりません。
 
@@ -299,3 +299,23 @@ PowerShell 自体はオブジェクトをパイプラインで渡しますが、
 ## AI を活用した開発
 
 AI を活用したコーディングを大歓迎します。設計、実装、テスト、レビュー、ドキュメント作成に積極的に活用してください。AI の利用有無によらず、可読性、正確性、テストによる検証を重視します。
+
+## PowerShell shim の開発用読込
+
+プロファイルを読み込まない独立した PowerShell 7.x セッションで実行します。モジュールはまだ配布バイナリに同梱されていません。
+
+```powershell
+mise run build
+Import-Module ./module/psbox/psbox.psd1 -ArgumentList (Resolve-Path ./bin/psbox.exe).Path
+ls -la
+Remove-Module psbox
+```
+
+Windows の例です。macOS/Linux の開発用バイナリは `./bin/psbox` を指定します。現時点ではコマンド変換が未実装なので `ls -la` は plan の終了コード 2 を伴うエラーとなり、操作は実行しません。`try { ls -la } catch { $_ }` でエラーを扱えます。既存エイリアスは読込時に切り替え、解除時には元へ戻します。読込後にユーザーが変更した定義は上書きしません。正式な `Get-ChildItem` などは利用可能です。
+
+```powershell
+mise run test:module
+mise run check
+```
+
+テストは一時領域のネイティブ CLI を使い、成功プラン・拒否・引数転送・パイプライン・エイリアス復元を検証します。実際の削除・プロファイル更新・永続設定の変更は行いません。Windows 実機での確認は [Issue #46](https://github.com/urchin-hat/psbox/issues/46) で追跡します。
