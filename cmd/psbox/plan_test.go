@@ -277,6 +277,28 @@ func TestPlanTextAndExplain(t *testing.T) {
 	}
 }
 
+func TestPlanPrintsCatalogCaveatsOnce(t *testing.T) {
+	rules, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule, ok := rules.Lookup("ls")
+	if !ok {
+		t.Fatal("ls rule not found")
+	}
+	deps := testPlanDependencies(t)
+	deps.translate = render.Render
+	var out, stderr bytes.Buffer
+	if code := runPlanWith([]string{"ls"}, false, &out, &stderr, deps); code != 0 || stderr.Len() != 0 {
+		t.Fatalf("%d %q %q", code, out.String(), stderr.String())
+	}
+	for _, caveat := range rule.Caveats {
+		if got := strings.Count(out.String(), "Caveat: "+caveat+"\n"); got != 1 {
+			t.Errorf("%q printed %d times in %q", caveat, got, out.String())
+		}
+	}
+}
+
 func TestPlanOptionBoundaries(t *testing.T) {
 	for _, tt := range []struct {
 		args     []string

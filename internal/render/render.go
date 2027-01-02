@@ -89,7 +89,6 @@ func renderLs(invocation parser.Invocation) (Translation, error) {
 	return Translation{
 		Source:    source.String(),
 		InputMode: "none",
-		Caveats:   append([]string{}, invocation.Rule.Caveats...),
 	}, nil
 }
 
