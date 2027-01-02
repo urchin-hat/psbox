@@ -65,8 +65,8 @@ PowerShell に不慣れなエンジニアが、普段から `ls -la` などの B
 
 - CLI は `help` と `version` を提供し、バージョンは `0.0.2` とする。引数なし・--help・-h はヘルプを標準出力へ表示して終了コード 0 とし、引数の誤りは 2、出力失敗は 1 とする。`psbox version` の出力は `psbox 0.0.2` を維持する。
 - 配布バイナリは Windows/Linux の amd64・arm64 を対象とする。macOS はローカル開発環境として使い、バイナリ配布には含めない。
-- GitHub Packages (GHCR) に ORAS でバイナリと SHA256SUMS を含む OCI アーティファクトを手動公開する。Docker イメージの配布とは分け、自動公開パイプラインはまだ作成しない。
-- `mise run package` で配布物を作成し、認証後に `mise run publish` で検証・作成・公開する。公開先は `ghcr.io/urchin-hat/psbox:<version>` とする。
+- 配布先は GitHub Releases に統一する。バイナリ・モジュール・チェックサムを公開する。開発・検証用の Dockerfile はソースとして公開し、利用者がローカルでビルドする。コンテナイメージの公開と自動公開パイプラインはまだ作成しない。
+- `mise run check` と `mise run package` で検証・配布物作成を行い、タグとビルド元を揃えて `gh release` で手動公開する。ORAS 依存と GHCR 用 publish タスクは #50 で廃止する。既存パッケージは削除しない。
 - 開発環境は `mise.toml` で管理し、Go 1.27.5 と PowerShell 7.7.1 を固定する。これは開発用のバージョンであり、PowerShell の最低対応バージョンとは分けて扱う。
 - Go モジュールは `github.com/urchin-hat/psbox` とし、Go 1.27.5 以上を要求する。
 - `mise run doctor` でツールのバージョンを確認し、`mise run check` で Go のテスト・静的検査・コンパイルを行う。
@@ -149,3 +149,7 @@ mise run test:module でネイティブのテスト用 CLI を一時領域にビ
 ## v0.0.2 の手動配布
 
 Windows 実機検証 #46 の前に v0.0.2 を公開する。バージョン更新を含む main のコミットにタグを付け、同じコミットから4バイナリをビルドする。モジュールは追加の psbox_0.0.2_module.zip（module/psbox/ 配下の psd1・psm1）として添付する。既存インストーラーは exe のみを配置するため、モジュール ZIP は bin 配下へ展開して明示的に Import-Module する。プロファイルは変更しない。Windows 検証と各コマンドの変換は未完了として公開する。自動公開パイプラインは追加しない。
+
+## #50 の配布先整理
+
+Releases と公開済み Dockerfile を利用する方針へ変更した。GHCR への新規バイナリ公開をやめ、ORAS と専用 publish スクリプトを削除する。package・インストーラー・Dockerfile とローカルの docker タスクは維持する。将来の公開自動化 #43 は Releases のみを対象とし、今回はワークフローを追加しない。
