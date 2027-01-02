@@ -23,7 +23,7 @@ func TestRunLsExecutesPlan(t *testing.T) {
 		_, _ = io.WriteString(out, "entry\n")
 		return 0
 	})
-	if code != 0 || stdout.String() != "entry\n" || !strings.Contains(stderr.String(), "# -> 'preview only'") {
+	if code != 0 || stdout.String() != "entry\n" || stderr.Len() != 0 {
 		t.Fatalf("%d %q %q", code, stdout.String(), stderr.String())
 	}
 	if source != "'preview only'" {
@@ -34,7 +34,7 @@ func TestRunLsExecutesPlan(t *testing.T) {
 func TestRunLsRejectsInvalidArgumentsBeforeExecution(t *testing.T) {
 	deps := testPlanDependencies(t)
 	deps.translate = render.Render
-	for _, args := range [][]string{{"-h"}, {"--unsupported"}} {
+	for _, args := range [][]string{{"--unsupported"}} {
 		t.Run(strings.Join(args, "_"), func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			executed := false
@@ -55,7 +55,7 @@ func TestRunLsWithPowerShell(t *testing.T) {
 	}
 	deps := testPlanDependencies(t)
 	deps.translate = render.Render
-	explain := false
+	explain := true
 	deps.settings = func() (config.Settings, error) {
 		return config.Resolve(config.File{Explain: &explain}, func(string) string { return "" })
 	}
@@ -71,14 +71,22 @@ func TestRunLsWithPowerShell(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	code := runLsWith([]string{"-a", dir}, &stdout, &stderr, deps, executePowerShell)
+	code := runLsWith([]string{dir}, &stdout, &stderr, deps, executePowerShell)
+	if code != 0 || stderr.Len() != 0 || strings.Contains(stdout.String(), ".hidden") {
+		t.Fatalf("%d %q %q", code, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "visible.txt") {
+		t.Fatalf("output %q does not contain visible entry", stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	code = runLsWith([]string{"-a", dir}, &stdout, &stderr, deps, executePowerShell)
 	if code != 0 || stderr.Len() != 0 {
 		t.Fatalf("%d %q %q", code, stdout.String(), stderr.String())
 	}
-	for _, name := range []string{"visible.txt", ".hidden"} {
-		if !strings.Contains(stdout.String(), name) {
-			t.Fatalf("output %q does not contain %q", stdout.String(), name)
-		}
+	if !strings.Contains(stdout.String(), ".hidden") {
+		t.Fatalf("output %q does not contain hidden entry", stdout.String())
 	}
 }
 

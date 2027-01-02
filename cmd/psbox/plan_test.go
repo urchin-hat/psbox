@@ -373,13 +373,14 @@ func TestPlanRealSettings(t *testing.T) {
 	path := isolateUserConfig(t)
 	for _, tt := range []struct {
 		name, data, env, errorCode string
+		wantCode                   int
 		explain                    *bool
 	}{
-		{"missing", "", "", "usage", new(true)},
-		{"saved", "{\"schema_version\":1,\"explain\":false}", "", "usage", new(false)},
-		{"override", "{\"schema_version\":1,\"explain\":false}", "1", "usage", new(true)},
-		{"bad environment", "{\"schema_version\":1}", "false", "config", nil},
-		{"bad config", "{", "", "config", nil},
+		{"missing", "", "", "", 0, new(true)},
+		{"saved", "{\"schema_version\":1,\"explain\":false}", "", "", 0, new(false)},
+		{"override", "{\"schema_version\":1,\"explain\":false}", "1", "", 0, new(true)},
+		{"bad environment", "{\"schema_version\":1}", "false", "config", 1, nil},
+		{"bad config", "{", "", "config", 1, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.data != "" {
@@ -392,13 +393,9 @@ func TestPlanRealSettings(t *testing.T) {
 			}
 			t.Setenv("PSBOX_EXPLAIN", tt.env)
 			var out, err bytes.Buffer
-			code := run([]string{"plan", "--json", "ls", "-h"}, &out, &err)
+			code := run([]string{"plan", "--json", "ls"}, &out, &err)
 			got := decodePlan(t, out.String())
-			wantCode := 2
-			if tt.errorCode == "config" {
-				wantCode = 1
-			}
-			if code != wantCode || err.Len() != 0 || got.Error == nil || got.Error.Code != tt.errorCode || !reflect.DeepEqual(got.Explain, tt.explain) {
+			if code != tt.wantCode || err.Len() != 0 || (got.Error != nil && got.Error.Code != tt.errorCode) || (tt.errorCode == "" && got.Error != nil) || !reflect.DeepEqual(got.Explain, tt.explain) {
 				t.Fatalf("%d %q %+v", code, err.String(), got)
 			}
 			if tt.data != "" {
