@@ -67,7 +67,7 @@ PowerShell に不慣れなエンジニアが、普段から `ls -la` などの B
 
 ### 開発・公開
 
-- CLI は `help`・`version`・`ls` を提供し、バージョンは `0.0.3` とする。引数なし・--help・-h はヘルプを標準出力へ表示して終了コード 0 とし、引数の誤りは 2、出力失敗は 1 とする。`psbox version` の出力は `psbox 0.0.3` を維持する。
+- CLI は `help`・`version`・`ls` を提供し、バージョンは `0.0.4` とする。引数なし・--help・-h はヘルプを標準出力へ表示して終了コード 0 とし、引数の誤りは 2、出力失敗は 1 とする。`psbox version` の出力は `psbox 0.0.4` を維持する。
 - 配布バイナリは Windows/Linux の amd64・arm64 を対象とする。macOS はローカル開発環境として使い、バイナリ配布には含めない。
 - 配布先は GitHub Releases に統一する。バイナリ・モジュール・チェックサムを公開する。開発・検証用の Dockerfile はソースとして公開し、利用者がローカルでビルドする。コンテナイメージの公開と自動公開パイプラインはまだ作成しない。
 - `mise run check` と `mise run package` で検証・配布物作成を行い、タグとビルド元を揃えて `gh release` で手動公開する。ORAS 依存と GHCR 用 publish タスクは #50 で廃止する。既存パッケージは削除しない。
@@ -161,6 +161,10 @@ Windows 実機検証 #46 の前に v0.0.2 を公開する。バージョン更�
 ## v0.0.3 の配布
 
 ls の実装を含む main を検証後、`cmd/psbox/main.go` のバージョンを 0.0.3 に揃えてタグを作成する。`mise run package` は Windows/Linux の amd64・arm64 バイナリ、module/psbox のモジュール ZIP、SHA256SUMS を一つの配布ディレクトリへ作成する。既存タグの付け替えや既存アセットの上書きは行わない。
+
+## v0.0.4 の配布
+
+端末幅に応じた `ls` の複数列表示を含む main を検証し、CLI と PowerShell モジュールのバージョンを 0.0.4 に揃えてタグを作成する。`mise run package` で Windows/Linux の amd64・arm64 バイナリ、module/psbox のモジュール ZIP、SHA256SUMS を作成する。既存タグの付け替えや既存アセットの上書きは行わない。
 
 ## #50 の配布先整理
 

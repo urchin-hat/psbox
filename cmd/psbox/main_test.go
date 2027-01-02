@@ -15,7 +15,7 @@ func TestRun(t *testing.T) {
 		out  string
 		err  string
 	}{
-		{"version", []string{"version"}, 0, "psbox 0.0.3\n", ""},
+		{"version", []string{"version"}, 0, "psbox 0.0.4\n", ""},
 		{"unknown command", []string{"unknown"}, 2, "", "psbox: unknown command \"unknown\"\nRun 'psbox help' for usage.\n"},
 		{"extra argument", []string{"version", "extra"}, 2, "", "usage: psbox version\n"},
 	} {
