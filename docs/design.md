@@ -135,3 +135,13 @@ psbox config list
 各コマンドの変換は #12〜#20 の範囲とし、現時点の `render.Render` はカタログ登録済みでも未実装エラーを返す。成功・削除ブロックの出力とガードはテスト用変換処理で検証し、未実装コマンドを実行可能に見せるプランは返さない。詳細と追加方法は [plan・explain の基盤](plan.md) を参照する。
 
 macOS + PowerShell 7.7.1 で文字列の往復と CLI へのネイティブ引数転送を検証した。Windows/UNC パスは文字列保持の検証であり、Windows 実機や Linux コンテナでの動作確認とは区別する。
+
+## #10 の実装状況
+
+`module/psbox` に PowerShell 7.6 以上・8.0 未満の安定版用 shim を追加した。Import-Module の ArgumentList で CLI の実ファイルのパスを受け取り、ProcessStartInfo.ArgumentList で argv を転送する。標準入力を閉じ、stdout と stderr を並行して読み取り、終了コードと JSON の必須型・コマンド・元の引数・リスク・入力方式を検証してから ScriptBlock を生成する。追加フィールドは無視する。
+
+ラッパーは通常の関数とし、Bash の -i/-v などが PowerShell のパラメーターに束縛されないよう $args を維持する。steppable pipeline の begin/process/end/clean で入力を渡し、文字列以外の入力・出力を拒否する。説明は Console.Error に出し、成功ストリームと分離する。失敗は例外として呼出元に伝え、セッションを exit しない。設定の解釈は CLI に任せる。
+
+既存グローバルエイリアスを保存し、読込失敗時と解除時には psbox 所有の定義だけ復元する。ReadOnly/Constant は変更せず拒否する。復元情報がない psbox 定義も拒否する。強制再読込では旧モジュールの解除で復元してから新しい状態を保存する。
+
+mise run test:module でネイティブのテスト用 CLI を一時領域にビルドし、実行境界・JSON 拒否・パイプライン・説明・エイリアス復元を検証する。mise run check に含める。macOS + PowerShell 7.7.1 で確認済み。Windows 実機は #46、Linux コンテナは未検証。各コマンドの変換は引き続き #12〜#20 の範囲。

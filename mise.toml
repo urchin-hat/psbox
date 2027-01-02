@@ -49,6 +49,10 @@ run = "pwsh -NoLogo -NoProfile -File scripts/docker.Tests.ps1"
 description = "Test the Windows installer and uninstaller"
 run = "pwsh -NoLogo -NoProfile -File scripts/install.Tests.ps1"
 
+[tasks."test:module"]
+description = "Test the PowerShell shim with a native CLI fixture"
+run = "pwsh -NoLogo -NoProfile -File module/psbox/psbox.Tests.ps1"
+
 [tasks.check]
 description = "Run tests, static checks, and compilation"
-depends = ["test", "vet", "build", "test:docker", "test:installer"]
+depends = ["test", "vet", "build", "test:docker", "test:installer", "test:module"]
