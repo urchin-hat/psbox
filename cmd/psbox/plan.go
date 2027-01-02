@@ -64,8 +64,8 @@ type planDependencies struct {
 	translate func(parser.Invocation) (render.Translation, error)
 }
 
-func runPlan(args []string, detailed bool, stdout, stderr io.Writer) int {
-	return runPlanWith(args, detailed, stdout, stderr, planDependencies{
+func defaultPlanDependencies() planDependencies {
+	return planDependencies{
 		catalog: catalog.Load,
 		settings: func() (config.Settings, error) {
 			path, err := config.Path()
@@ -79,7 +79,11 @@ func runPlan(args []string, detailed bool, stdout, stderr io.Writer) int {
 			return config.Resolve(file, os.Getenv)
 		},
 		translate: render.Render,
-	})
+	}
+}
+
+func runPlan(args []string, detailed bool, stdout, stderr io.Writer) int {
+	return runPlanWith(args, detailed, stdout, stderr, defaultPlanDependencies())
 }
 
 func runPlanWith(args []string, detailed bool, stdout, stderr io.Writer, deps planDependencies) int {
