@@ -34,6 +34,11 @@ try {
             $checksums += "$hash  $filename"
         }
     }
+    $moduleZip = Join-Path $output "psbox_${version}_module.zip"
+    $moduleSource = Join-Path $root 'module/psbox'
+    Compress-Archive -LiteralPath (Join-Path $moduleSource 'psbox.psd1'), (Join-Path $moduleSource 'psbox.psm1') -DestinationPath $moduleZip -Force
+    $moduleHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $moduleZip).Hash.ToLowerInvariant()
+    $checksums += "$moduleHash  $(Split-Path $moduleZip -Leaf)"
     [IO.File]::WriteAllLines((Join-Path $output 'SHA256SUMS'), $checksums, [Text.UTF8Encoding]::new($false))
     Write-Host "Binaries and checksums: $output"
 } finally {
