@@ -1,6 +1,6 @@
 # MVP 実行契約
 
-Issue #5 で、後続の実装が共有する CLI・設定・モジュールの境界を定義する。この文書は実装済み機能の一覧ではない。現時点の CLI は `help`・`version`・`config` と `plan`・`explain` の共通基盤を実装している。各コマンドの変換は未実装であり、以下の成功プランの例は完成時の契約を示す。
+Issue #5 で、後続の実装が共有する CLI・設定・モジュールの境界を定義する。現時点の CLI は `help`・`version`・`config`・`ls` と `plan`・`explain` を実装している。ls の変換・実行以外のコマンド変換は未実装である。
 
 最低対応は PowerShell 7.6。導入は設定表示方式、shim は Bash 風のテキスト出力を基本とする。以下を後続 Issue の実装基準とする。
 
@@ -10,7 +10,7 @@ Issue #5 で、後続の実装が共有する CLI・設定・モジュールの�
 - 配布対象は Windows/Linux の amd64・arm64。macOS はローカル開発・補助検証に使用する。
 - Windows ネイティブの PowerShell で構築・利用できることを要件とし、WSL・Bash は必須にしない。
 - 現在の開発用は PowerShell 7.7.1、固定コンテナは 7.6.11。Windows 実機と Linux コンテナの検証を分け、クロスビルドだけで動作確認済みとは扱わない。
-- モジュール読込時と doctor で PowerShell の対象バージョンを確認する。Go CLI による plan の生成は PowerShell を起動せずに行える。
+- モジュール読込時と doctor で PowerShell の対象バージョンを確認する。Go CLI による plan の生成は PowerShell を起動せずに行える。`psbox ls` は対象バージョンの `pwsh` を起動する。
 
 ## CLI の責務
 
@@ -18,6 +18,7 @@ Issue #5 で、後続の実装が共有する CLI・設定・モジュールの�
 | --- | --- |
 | `version` | バージョン表示。既存の `psbox 0.0.3` を維持 |
 | `help [command]` | 全体または実装済みサブコマンドのヘルプを表示 |
+| `ls [args...]` | ls の引数を解析・変換し、生成した PowerShell を `pwsh` で実行 |
 | `plan [--json] [--] <command> [args...]` | 解析・設定適用・変換・リスク判定。対象操作は実行しない |
 | `explain [--] <command> [args...]` | 同じプランを使い、変換先・対応オプション・注意事項・ガードの理由を表示。実行しない |
 | `config set <key> <true\|false>` | ユーザー設定の変更 |
@@ -100,6 +101,7 @@ CLI のオプションは変換対象コマンドより前に置く。対象コ�
 
 - テキストの plan と explain はプランを stdout に出し、エラー理由は stderr に出す。ブロック時もプレビューは stdout に出せる。
 - JSON モードの診断は error に集約し、stderr は原則空。stdout 自体の書込失敗時のみ stderr へ診断する。
+- `psbox ls` は PowerShell の標準出力・標準エラーをそのまま転送し、PowerShell の終了コードを返す。pwsh が見つからない場合は終了コード 1 とする。
 - `PSBOX_EXPLAIN=0` は shim の自動説明を抑止する。明示的な plan/explain の表示は抑止しない。
 - shim の自動説明は、plan の explain が true の場合に `# -> <powershell>` として表示する。成功出力やパイプライン入力には混ぜず、stderr に出す。元の引数をそのまま含むため、秘密値を引数に指定すると説明にも現れる。
 - shim は呼出しの成功・失敗を PowerShell の `$?` に反映する。失敗はエラーレコードとして伝え、呼出元のセッションを `exit` で終了しない。
@@ -145,7 +147,8 @@ CLI のオプションは変換対象コマンドより前に置く。対象コ�
 
 ## PowerShell との境界
 
-- Go CLI は cmdlet を実行せず、モジュールが現在の PowerShell セッションで実行する。別プロセスの pwsh は起動しない。
+- `plan`・`explain` は cmdlet を実行しない。`psbox ls` は生成済みの ls ソースを PowerShell 7.6 以上・8.0 未満の子プロセスで実行する。PowerShell モジュールは従来どおり現在の PowerShell セッションで実行する。
+- `psbox ls` は pwsh を `-NoProfile -NonInteractive -Command` で起動し、レンダラーが生成したソースを単一のプロセス引数として渡す。ユーザー引数をシェルコマンド文字列として結合せず、PowerShell の単一引用符リテラルとしてレンダリングする。
 - モジュールから Go CLI を呼ぶときは引数配列を渡す。CLI のパスと argv をコマンド文字列へ連結しない。Standard 相当のネイティブ引数転送を呼出し範囲で使い、利用者の設定を永続的に変更しない。
 - PowerShell ソースへの埋め込みは単一引用符リテラルを基本とし、単一引用符を2つに重ねてエスケープする。ユーザー入力を式・変数・スクリプトとして挿入しない。
 - 実行には検証したソースから生成した ScriptBlock を使う。Invoke-Expression は使わない。ScriptBlock 化だけで入力が安全になるわけではなく、Go 側のレンダリングとテストで境界を保証する。
