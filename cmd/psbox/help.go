@@ -8,6 +8,8 @@ Usage:
 
 Commands:
   help [command]  Show help for psbox or a command
+  plan            Preview a PowerShell translation (text or JSON)
+  explain         Explain a translation and its supported options
   config          Manage user settings
   version         Print the psbox version
 
@@ -34,6 +36,10 @@ func helpFor(command string) (string, bool) {
 	switch command {
 	case "help":
 		return helpHelp, true
+	case "plan":
+		return planHelp, true
+	case "explain":
+		return explainHelp, true
 	case "config":
 		return configHelp, true
 	case "version":
@@ -54,4 +60,19 @@ List effective values, their sources, and the configuration path.
 Set a saved value even when an environment variable overrides it.
 Environment: PSBOX_EXPLAIN and PSBOX_ALLOW_DESTRUCTIVE (0 or 1).
 Defaults: explain=true, allow-destructive=false.
+`
+
+const planHelp = `Usage: psbox plan [--json] [--] <command> [args...]
+
+Preview a PowerShell translation without executing it.
+--json emits one schema_version 1 JSON object, including errors.
+Options after <command> belong to the target command.
+Command conversions are not implemented yet; registered commands return usage errors.
+`
+
+const explainHelp = `Usage: psbox explain [--] <command> [args...]
+
+Explain the same plan, supported options, caveats, and guard decisions.
+Never execute the target command. PSBOX_EXPLAIN=0 does not hide this output.
+Command conversions are not implemented yet; registered commands return usage errors.
 `
